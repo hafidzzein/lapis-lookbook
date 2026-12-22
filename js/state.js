@@ -19,17 +19,39 @@ export function createStore(count) {
 }
 
 export function createBag(storage) {
-  let entries = [];
-  try {
-    const saved = JSON.parse(storage.getItem(BAG_KEY));
-    if (Array.isArray(saved)) entries = saved;
-  } catch { /* storage diblokir atau isinya rusak: mulai dari kosong */ }
+  let entries = [], saving = true;
+  // Dibaca ulang setiap kali, supaya perubahan dari halaman Tas atau tab lain ikut terlihat
+  const load = () => {
+    if (saving) try {
+      const saved = JSON.parse(storage.getItem(BAG_KEY));
+      entries = Array.isArray(saved) ? saved.filter(e => typeof e?.lookId === 'string' && typeof e.size === 'string') : [];
+    } catch { /* storage diblokir atau isinya rusak: pakai yang ada di memori */ }
+    return entries;
+  };
+  const save = () => { try { storage.setItem(BAG_KEY, JSON.stringify(entries)); } catch { saving = false; } };
+  const same = (lookId, size) => e => e.lookId === lookId && e.size === size;
   return {
-    count: () => entries.length,
+    count: () => load().length,
     add(lookId, size) {
-      entries.push({ lookId, size });
-      try { storage.setItem(BAG_KEY, JSON.stringify(entries)); } catch { /* tetap jalan tanpa tersimpan */ }
+      load().push({ lookId, size });
+      save();
       return entries.length;
+    },
+    // Satu baris per baju dan ukuran, urut sesuai pertama kali dimasukkan
+    lines() {
+      const out = [];
+      for (const e of load()) {
+        const line = out.find(same(e.lookId, e.size));
+        if (line) line.qty++; else out.push({ lookId: e.lookId, size: e.size, qty: 1 });
+      }
+      return out;
+    },
+    setQty(lookId, size, qty) {
+      const match = same(lookId, size), at = load().findIndex(match);
+      if (at < 0) return;
+      entries = entries.filter(e => !match(e));
+      entries.splice(at, 0, ...Array.from({ length: Math.max(0, Math.min(99, qty)) }, () => ({ lookId, size })));
+      save();
     },
   };
 }

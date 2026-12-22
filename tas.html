@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Tas | LAPIS</title>
+  <meta name="description" content="Isi tas belanjamu di LAPIS.">
+  <meta name="theme-color" content="#D9C2A0">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M4 6h24v5H4zM4 14h18v5H4zM4 22h12v5H4z' fill='%236B3F1D'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=Syne:wght@500;600;700&display=swap">
+  <link rel="stylesheet" href="css/style.css">
+  <script type="module" src="js/bag-page.js"></script>
+</head>
+<body>
+  <header class="site-header bag-page-header">
+    <a class="brand" href="index.html">LAPIS</a>
+    <span></span>
+    <a class="back" href="index.html#koleksi" style="justify-self:end">Lanjut lihat koleksi</a>
+  </header>
+  <main class="bag-page">
+    <h1 tabindex="-1">Tas kamu</h1>
+    <p class="bag-total" data-total></p>
+    <ul class="bag-lines" data-lines></ul>
+    <div class="bag-empty" data-empty hidden>
+      <p>Tasmu masih kosong. Pilih satu look atau baju dari koleksi.</p>
+      <a class="cta" href="index.html#koleksi">Lihat koleksi</a>
+    </div>
+    <p class="sr" role="status" data-status></p>
+  </main>
+</body>
+</html>

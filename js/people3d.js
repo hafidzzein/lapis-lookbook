@@ -1,12 +1,12 @@
-// Orang hidup: foto model diberi volume, lalu bernapas, menoleh ke kursor, dan condong saat berpindah.
+// Orang hidup: foto model diberi volume, lalu bernapas, dan badannya sedikit mengikuti kursor.
 // Letak dan ukurannya mengikuti elemen halaman, jadi susunan CSS tetap yang mengatur.
 import { keepSmooth, clamp, isLight, loadImage, loadThree, readDepth } from './assets3d.js';
 
 const W = 900, H = 1600, FEET = 1552, FOV = 16, STEP = 1 / 120;
 const HEAD = `
-uniform float uTurn, uHead, uNeck, uLean, uBreath, uHip, uArm, uTime, uHem;
+uniform float uTurn, uNeck, uLean, uBreath, uHip, uArm, uTime, uHem;
 float upT(vec3 p) { return clamp(p.y / 1480.0, 0.0, 1.0); }
-float bodyTurn(vec3 p) { return uTurn * mix(0.3, 1.0, smoothstep(0.0, 0.62, upT(p))) + uHead * smoothstep(uNeck - 26.0, uNeck + 40.0, p.y); }
+float bodyTurn(vec3 p) { return uTurn * mix(0.3, 1.0, smoothstep(0.0, 0.62, upT(p))); }
 mat2 bodyRot(vec3 p) { float a = bodyTurn(p); return mat2(cos(a), -sin(a), sin(a), cos(a)); }`;
 const NORMAL = `#include <beginnormal_vertex>
 objectNormal.xz = bodyRot(position) * objectNormal.xz;`;
@@ -40,7 +40,7 @@ export async function createPeople(host, { slots, looks, pull = 1, onLost }) {
     if (!cache.has(look.id)) cache.set(look.id, (async () => {
       const [photo, map16] = await Promise.all([loadImage(look.images[2]), loadImage(look.body)]);
       const depth = readDepth(map16);
-      const uniforms = Object.fromEntries(['uTurn', 'uHead', 'uLean', 'uBreath', 'uHip', 'uArm', 'uTime', 'uHem'].map(n => [n, { value: 0 }]));
+      const uniforms = Object.fromEntries(['uTurn', 'uLean', 'uBreath', 'uHip', 'uArm', 'uTime', 'uHem'].map(n => [n, { value: 0 }]));
       uniforms.uNeck = { value: FEET - look.figure.neck };
       const geo = new T.PlaneGeometry(W, H, light ? 72 : 110, light ? 128 : 196);
       geo.translate(0, FEET - H / 2, 0);
@@ -61,7 +61,7 @@ export async function createPeople(host, { slots, looks, pull = 1, onLost }) {
       const mesh = new T.Mesh(geo, mat);
       mesh.visible = false;
       scene.add(mesh);
-      return { mesh, mat, uniforms, seed: Math.random() * 20, turn: 0, vturn: 0, head: 0, vhead: 0, arm: 0, varm: 0, x: null, v: 0 };
+      return { mesh, mat, uniforms, seed: Math.random() * 20, turn: 0, vturn: 0, arm: 0, varm: 0, x: null, v: 0 };
     })());
     return cache.get(look.id);
   };
@@ -106,13 +106,11 @@ export async function createPeople(host, { slots, looks, pull = 1, onLost }) {
       const idle = Math.sin(time * 0.45 + p.seed), off = clamp((cx - base.left - base.width / 2) / base.width, 0.5);
       const gaze = mouse.x === null ? idle * 0.3 : clamp((mouse.x - cx) / innerWidth * 1.7, 1);
       for (let t = 0; t < dt; t += STEP) {
-        spring(p, 'turn', pull * gaze * 0.3 + p.v * 0.05 - off * 0.25 + idle * 0.035, 34, 7.5);
-        spring(p, 'head', gaze * 0.24 + p.v * 0.02 + Math.sin(time * 0.31 + p.seed * 3) * 0.05, 60, 11);
+        spring(p, 'turn', pull * gaze * 0.06 - off * 0.04 + idle * 0.012, 34, 7.5);
         spring(p, 'arm', p.v * 0.12 + p.vturn * 0.3, 30, 4.5);
       }
       const u = p.uniforms;
-      u.uTurn.value = clamp(p.turn, 0.62);
-      u.uHead.value = clamp(p.head, 0.34);
+      u.uTurn.value = clamp(p.turn, 0.09);      // sedikit saja: badannya foto bervolume tipis, diputar jauh wajahnya terhimpit
       u.uLean.value = Math.sin(time * 0.6 + p.seed) * 0.0035   // tetap tegak saat berpindah;
       u.uBreath.value = Math.sin(time * 1.55 + p.seed);
       u.uHip.value = Math.sin(time * 0.6 + p.seed) * 7;

@@ -226,3 +226,32 @@ footer { display: flex; flex-wrap: wrap; justify-content: space-between; align-i
 .turn-hint { display: none; font-size: .95rem; }
 .has-cloth .piece .turn-hint { display: block; }
 .is-3d [data-turn-hint] { display: block; position: absolute; z-index: 2; left: 0; right: 0; bottom: 42px; text-align: center; pointer-events: none; opacity: .8; }
+
+/* Tas */
+a.bag { min-width: 44px; min-height: 44px; justify-content: center; text-decoration: none; transform-origin: 50% 50%; }
+.piece-bag { position: absolute; z-index: 3; top: 20px; right: calc(var(--pad) + 100px); }
+.flyer { position: fixed; top: 0; left: 0; z-index: 40; object-fit: contain; pointer-events: none; filter: drop-shadow(0 14px 18px rgb(0 0 0 / .3)); }
+.bag-page { min-height: calc(100svh - var(--header)); width: min(880px, 100%); margin: 0 auto; padding: 40px var(--pad) 80px; }
+.bag-page h1 { font-size: clamp(2.1rem, 4.4vw, 3.4rem); }
+.bag-total { margin: 8px 0 28px; font-weight: 600; }
+.bag-lines li { display: grid; grid-template-columns: 96px 1fr auto; gap: 20px; align-items: center; padding: 20px 0; border-top: 1px solid var(--line); }
+.bag-lines li:last-child { border-bottom: 1px solid var(--line); }
+.bag-thumb { width: 96px; height: 128px; object-fit: contain; object-position: 50% 50%; background: var(--panel); }
+.bag-lines h2 { font-size: 1.3rem; }
+.bag-lines p { margin-top: 6px; }
+.bag-side { display: grid; justify-items: end; gap: 8px; }
+.qty { display: flex; align-items: center; gap: 4px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.qty button { width: 44px; height: 44px; border: 1px solid var(--line); font-size: 1.2rem; }
+.qty button:hover:not(:disabled) { background: var(--ink); color: var(--bg); }
+.qty button:disabled { opacity: .35; cursor: default; }
+.qty output { min-width: 36px; text-align: center; }
+.bag-remove { min-height: 44px; text-decoration: underline; text-underline-offset: .3em; }
+.bag-empty { display: grid; justify-items: start; gap: 24px; }
+.bag-empty[hidden] { display: none; }
+.back { font-weight: 600; justify-self: start; }
+@media (max-width: 560px) {
+  .bag-page-header { --header: 72px; grid-template: 72px / 1fr auto; }
+  .bag-lines li { grid-template-columns: 76px 1fr; gap: 14px; }
+  .bag-thumb { width: 76px; height: 108px; }
+  .bag-side { grid-column: 2; grid-auto-flow: column; justify-content: space-between; justify-items: start; }
+}

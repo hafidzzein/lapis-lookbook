@@ -3,6 +3,7 @@ import { jumpTo } from './jump.js';
 import { renderFigure } from './figure.js';
 import { createRail } from './rail3d.js';
 import { isLight } from './assets3d.js';
+import { flyToBag } from './bag-ui.js';
 
 const FILTERS = [['semua', 'Semua'], ['kemeja', 'Kemeja'], ['sweater', 'Sweater'], ['jaket', 'Jaket & Coat']];
 const LAYER = { kemeja: 1, tengah: 2, luar: 3 };
@@ -10,7 +11,7 @@ const SIZES = ['XS', 'S', 'M', 'L', 'XL'];
 const HANGER = `<svg class="hook" viewBox="0 0 200 74" aria-hidden="true"><path d="M100 46V30q0-5 5-8 8-5 6-12-3-8-11-8-9 0-11 9" fill="none" stroke="#6f6c69" stroke-width="3" stroke-linecap="round"/><path d="M100 42q9 0 20 6l66 19q5 4-1 6-46-12-85-12t-85 12q-6-2-1-6l66-19q11-6 20-6z" fill="#B98A57"/><path d="M34 65q34-9 66-9t66 9" fill="none" stroke="#8d6238" stroke-width="2"/></svg>`;
 const still = matchMedia('(prefers-reduced-motion: reduce)');
 
-export function initCollection(root, { looks, store, bag, onBagChange }) {
+export function initCollection(root, { looks, store, bag }) {
   const $ = n => root.querySelector(`[data-${n}]`);
   const bar = $('filters'), scroller = $('rail'), track = $('track'), piece = $('piece');
   const byId = new Map(looks.map((l, i) => [l.id, i]));
@@ -179,7 +180,8 @@ export function initCollection(root, { looks, store, bag, onBagChange }) {
   });
   $('piece-add').addEventListener('click', () => {
     const size = piece.querySelector('[name=piece-size]:checked').value;
-    onBagChange(bag.add(`${current.lookId}/${current.layer}`, size));
+    bag.add(`${current.lookId}/${current.layer}`, size);
+    flyToBag(looks[byId.get(current.lookId)].hangs[LAYER[current.layer] - 1], $('hang').getBoundingClientRect(), piece, bag.count);
     $('piece-add').textContent = 'Sudah masuk tas';
     $('piece-status').textContent = `${current.name} ukuran ${size} masuk ke tas.`;
     clearTimeout(timer);

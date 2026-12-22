@@ -23,3 +23,17 @@ test('filter kategori', () => {
   assert.equal(j[0].image, LOOKS[0].hangs[2]);
   assert.equal(j[0].lookId, LOOKS[0].id);
 });
+test('tas digabung per baju dan ukuran', () => {
+  const b = createBag(mem()); b.add('a', 'M'); b.add('b', 'S'); b.add('a', 'M'); b.add('a', 'L');
+  assert.deepEqual(b.lines(), [{ lookId: 'a', size: 'M', qty: 2 }, { lookId: 'b', size: 'S', qty: 1 }, { lookId: 'a', size: 'L', qty: 1 }]);
+});
+test('jumlah bisa diubah dan dihapus, urutan tetap', () => {
+  const m = mem(), b = createBag(m); b.add('a', 'M'); b.add('b', 'S');
+  b.setQty('a', 'M', 3); assert.equal(b.count(), 4); assert.equal(b.lines()[0].lookId, 'a');
+  b.setQty('a', 'M', 0); assert.deepEqual(createBag(m).lines(), [{ lookId: 'b', size: 'S', qty: 1 }]);
+});
+test('perubahan dari halaman lain ikut terbaca', () => {
+  const m = mem(), one = createBag(m), two = createBag(m); two.add('a', 'M');
+  assert.equal(one.count(), 1); one.add('b', 'S'); assert.equal(two.count(), 2);
+});
+test('isi tas yang tidak valid diabaikan', () => assert.equal(createBag(mem({ 'lapis-bag': '[null,1,{"lookId":"a","size":"M"}]' })).count(), 1));

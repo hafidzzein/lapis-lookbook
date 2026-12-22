@@ -1,10 +1,11 @@
 import { renderFigure } from './figure.js';
 import { createPeople } from './people3d.js';
+import { flyToBag } from './bag-ui.js';
 
 const SIZES = ['XS', 'S', 'M', 'L', 'XL'];
 const SWIPE = 40;
 
-export function initStage(root, { looks, store, bag, onBagChange }) {
+export function initStage(root, { looks, store, bag }) {
   const track = root.querySelector('[data-track]');
   const panel = root.querySelector('[data-panel]');
   const word = root.querySelector('[data-word]');
@@ -96,7 +97,9 @@ export function initStage(root, { looks, store, bag, onBagChange }) {
   $('colors').addEventListener('change', e => { $('color-name').textContent = e.target.value; });
   $('add').addEventListener('click', () => {
     const size = panel.querySelector('[name=size]:checked').value;
-    onBagChange(bag.add(looks[store.get()].id, size));
+    const look = looks[store.get()];
+    bag.add(look.id, size);
+    flyToBag(look.images[2], models[store.get()].getBoundingClientRect(), null, bag.count);
     $('add').textContent = 'Sudah masuk tas';
     $('status').textContent = `Look ${looks[store.get()].name} ukuran ${size} masuk ke tas.`;
     clearTimeout(addedTimer);
