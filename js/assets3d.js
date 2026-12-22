@@ -1,0 +1,69 @@
+// Pemuat bersama untuk semua panggung 3D.
+export const loadThree = () => import('https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.min.js');
+export const BOX = { w: 840, h: 1550, cx: 412, cy: 560 };     // ukuran foto baju dan sumbu badannya
+export const isLight = () => matchMedia('(max-width: 900px), (pointer: coarse)').matches;
+export const clamp = (v, m) => Math.max(-m, Math.min(m, v));
+
+// Kalau perangkat keberatan, ketajaman 3D diturunkan sedikit demi sedikit supaya gerakannya tetap mulus
+export function keepSmooth(renderer) {
+  let ratio = Math.min(devicePixelRatio, 2), n = 0, sum = 0;
+  const least = Math.min(ratio, isLight() ? 1.25 : 1);
+  renderer.setPixelRatio(ratio);
+  return dt => {
+    if (dt >= 0.05 || ratio <= least) return;            // jeda panjang bukan ukuran beratnya gambar
+    sum += dt;
+    if (++n < 45) return;
+    if (sum / n > 1 / 48) renderer.setPixelRatio(ratio = Math.max(least, ratio * 0.85));
+    n = sum = 0;
+  };
+}
+
+export const loadImage = src => new Promise((ok, no) => {
+  const i = new Image();
+  i.onload = () => ok(i);
+  i.onerror = () => no(new Error(`Gagal memuat ${src}`));
+  i.src = src;
+});
+
+// Baju dari Blender: jumlah titik, jumlah indeks, baris bahu, baris ujung bawah, lalu posisi (1/8 piksel foto) dan segitiga
+export async function loadMesh(src) {
+  const r = await fetch(src);
+  if (!r.ok) throw new Error(`Gagal memuat ${src}`);
+  const buf = await r.arrayBuffer(), [n, m, top] = new Uint32Array(buf, 0, 4);
+  const raw = new Int16Array(buf, 16, n * 3), pos = new Float32Array(n * 3);
+  let low = 0, wide = 0;
+  for (let i = 0; i < pos.length; i++) pos[i] = raw[i] / 8;
+  for (let i = 0; i < pos.length; i += 3) { low = Math.min(low, pos[i + 1]); wide = Math.max(wide, Math.abs(pos[i])); }
+  return { pos, index: new Uint16Array(buf, 16 + Math.ceil(n * 6 / 4) * 4, m), top, len: -low, wide: wide * 2 };
+}
+
+// R/G = kedalaman 16 bit, B = topeng
+export function readDepth(img) {
+  const c = document.createElement('canvas');
+  c.width = img.width; c.height = img.height;
+  const g = c.getContext('2d', { willReadFrequently: true });
+  g.drawImage(img, 0, 0);
+  const { data } = g.getImageData(0, 0, c.width, c.height);
+  let top = c.height, bottom = 0, left = c.width, right = 0;
+  for (let y = 0; y < c.height; y++) for (let x = 0; x < c.width; x++) {
+    if (data[(y * c.width + x) * 4 + 2] < 128) continue;
+    top = Math.min(top, y); bottom = Math.max(bottom, y); left = Math.min(left, x); right = Math.max(right, x);
+  }
+  const k = BOX.w / c.width;
+  return {
+    height(u, v) {
+      const fx = u * (c.width - 1), fy = v * (c.height - 1), x = Math.floor(fx), y = Math.floor(fy);
+      const at = (X, Y) => { const p = (Math.min(Y, c.height - 1) * c.width + Math.min(X, c.width - 1)) * 4; return data[p] * 256 + data[p + 1]; };
+      const tx = fx - x, ty = fy - y;
+      const h = (at(x, y) * (1 - tx) + at(x + 1, y) * tx) * (1 - ty) + (at(x, y + 1) * (1 - tx) + at(x + 1, y + 1) * tx) * ty;
+      return Math.max(0, (h / 65535 - 0.06) / 0.94);
+    },
+    mask() {
+      const m = g.createImageData(c.width, c.height);
+      for (let p = 0; p < data.length; p += 4) { m.data[p] = m.data[p + 1] = m.data[p + 2] = data[p + 2]; m.data[p + 3] = 255; }
+      g.putImageData(m, 0, 0);
+      return c;
+    },
+    top: top * k, len: (bottom - top) * k, wide: (right - left) * k,       // piksel foto
+  };
+}

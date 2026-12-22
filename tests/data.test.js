@@ -19,7 +19,7 @@ test('data lengkap', () => {
   }
 });
 test('semua berkas gambar ada', () => {
-  for (const l of LOOKS) for (const f of [...l.images, ...l.garments, ...l.hangs, ...l.depths]) assert.ok(existsSync(new URL(`../${f}`, import.meta.url)), f);
+  for (const l of LOOKS) for (const f of [...l.images, ...l.fronts, ...l.hangs, ...l.backs, l.body, ...l.meshes]) assert.ok(existsSync(new URL(`../${f}`, import.meta.url)), f);
 });
 test('kontras teks minimal 4.5', () => {
   for (const { id, theme: t } of LOOKS)

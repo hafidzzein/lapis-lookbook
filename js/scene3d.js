@@ -1,53 +1,14 @@
-// Baju 3D: foto baju + peta kedalaman -> permukaan menggembung yang bisa diputar dan disinari.
-const THREE_URL = 'https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.min.js';
+// Panggung lapisan: tiga baju kain yang disusun, dipecah, dan bisa diputar penuh dengan jari atau mouse.
+import { keepSmooth, BOX, clamp, isLight, loadImage, loadMesh, loadThree } from './assets3d.js';
+import { buildCloth } from './cloth.js';
+
 const UNIT = 1 / 400;                 // piksel foto -> satuan adegan
-const BOX = { w: 840, h: 1550, cx: 412, cy: 560 };
-const COLS = 105, ROWS = 194;
-const FOV = 28, VIEW = 2 * Math.tan((FOV / 2) * Math.PI / 180);
-
-const loadImage = src => new Promise((ok, no) => {
-  const i = new Image();
-  i.onload = () => ok(i);
-  i.onerror = () => no(new Error(`Gagal memuat ${src}`));
-  i.src = src;
-});
-
-function readDepth(img) {
-  const c = document.createElement('canvas');
-  c.width = img.width; c.height = img.height;
-  const g = c.getContext('2d', { willReadFrequently: true });
-  g.drawImage(img, 0, 0);
-  const { data } = g.getImageData(0, 0, c.width, c.height);
-  let top = c.height, bottom = 0, left = c.width, right = 0;
-  for (let y = 0; y < c.height; y++) for (let x = 0; x < c.width; x++) {
-    if (data[(y * c.width + x) * 4 + 2] < 128) continue;
-    top = Math.min(top, y); bottom = Math.max(bottom, y); left = Math.min(left, x); right = Math.max(right, x);
-  }
-  const k = BOX.w / c.width;
-  return {
-    height(u, v) {
-      const fx = u * (c.width - 1), fy = v * (c.height - 1), x = Math.floor(fx), y = Math.floor(fy);
-      const at = (X, Y) => { const p = (Math.min(Y, c.height - 1) * c.width + Math.min(X, c.width - 1)) * 4; return data[p] * 256 + data[p + 1]; };
-      const tx = fx - x, ty = fy - y;
-      const h = (at(x, y) * (1 - tx) + at(x + 1, y) * tx) * (1 - ty) + (at(x, y + 1) * (1 - tx) + at(x + 1, y + 1) * tx) * ty;
-      return Math.max(0, (h / 65535 - 0.06) / 0.94);
-    },
-    mask() {
-      const m = g.createImageData(c.width, c.height);
-      for (let p = 0; p < data.length; p += 4) { m.data[p] = m.data[p + 1] = m.data[p + 2] = data[p + 2]; m.data[p + 3] = 255; }
-      g.putImageData(m, 0, 0);
-      return c;
-    },
-    h: (bottom - top) * k * UNIT,
-    w: (right - left) * k * UNIT,
-    mid: (BOX.cy - ((top + bottom) / 2) * k) * UNIT,
-  };
-}
+const FOV = 28, VIEW = 2 * Math.tan((FOV / 2) * Math.PI / 180), STEP = 1 / 120;
 
 export async function createScene(host) {
-  const T = await import(THREE_URL);
+  const T = await loadThree();
   const renderer = new T.WebGLRenderer({ antialias: true, alpha: true });
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  const smooth = keepSmooth(renderer);
   host.append(renderer.domElement);
 
   const scene = new T.Scene();
@@ -62,60 +23,39 @@ export async function createScene(host) {
   scene.add(root);
 
   // Nilai yang digerakkan timeline
-  const makeState = i => ({ x: 0, y: 0, z: 0, ry: 0, rx: 0, center: 0, focus: 0, dim: 1, nest: i * 0.05, slim: 1 - (2 - i) * 0.025 });
+  const makeState = i => ({ x: 0, y: 0, z: 0, ry: 0, rx: 0, center: 0, focus: 0, dim: 1, nest: 0, slim: 1 - (2 - i) * 0.045 });
   const state = [0, 1, 2].map(makeState);
   const group = { ry: 0 };
-  const pointer = { x: 0, y: 0, tx: 0, ty: 0, spin: 0 };
-  let parts = [], token = 0, visible = false, raf = 0, narrow = false, camD = 9, aspect = 1;
-
-  const geometry = (depth, front) => {
-    const geo = new T.PlaneGeometry(BOX.w * UNIT, BOX.h * UNIT, COLS, ROWS);
-    geo.translate((BOX.w / 2 - BOX.cx) * UNIT, (BOX.cy - BOX.h / 2) * UNIT, 0);
-    const pos = geo.attributes.position, uv = geo.attributes.uv;
-    for (let i = 0; i < pos.count; i++) pos.setZ(i, depth.height(uv.getX(i), 1 - uv.getY(i)) * front);
-    geo.computeVertexNormals();
-    return geo;
-  };
-
-  function dispose(list) {
-    list.forEach(({ mesh }) => {
-      root.remove(mesh);
-      mesh.traverse(o => { if (o.isMesh) { o.geometry.dispose(); Object.values(o.material).forEach(v => v?.isTexture && v.dispose()); o.material.dispose(); } });
-    });
-  }
+  const pointer = { x: 0, y: 0, tx: 0, ty: 0, spin: 0, v: 0 };
+  let parts = [], token = 0, visible = false, raf = 0, narrow = false, camD = 9, aspect = 1, time = 0, last = 0, drag = null, settle = false;
 
   async function setLook(look) {
     const mine = ++token;
     root.visible = false;                       // jangan tampilkan baju lama di bawah nama look baru
     let files;
     try {
-      files = await Promise.all(look.garments.flatMap((g, i) => [loadImage(g), loadImage(look.depths[i])]));
+      files = await Promise.all(look.fronts.flatMap((f, i) => [loadImage(f), loadImage(look.backs[i]), loadMesh(look.meshes[i])]));
     } catch (e) {
       if (mine === token) throw e;
     }
     if (mine !== token) return;                 // look sudah diganti lagi selagi memuat
-    dispose(parts);
+    parts.forEach(p => { root.remove(p.mesh); p.cloth.dispose(); });
     rim.color.set(look.theme.accent).lerp(new T.Color('#fff'), 0.45);
     parts = look.items.map((item, i) => {
-      const depth = readDepth(files[i * 2 + 1]);
-      const map = new T.Texture(files[i * 2]);
-      map.colorSpace = T.SRGBColorSpace;
-      map.anisotropy = renderer.capabilities.getMaxAnisotropy();
-      map.needsUpdate = true;
-      const front = new T.Mesh(geometry(depth, 0.36 + i * 0.05), new T.MeshStandardMaterial({
-        map, bumpMap: map, bumpScale: 1.6, roughness: 0.88, alphaTest: 0.45, alphaToCoverage: true, side: T.DoubleSide,
-      }));
-      const lining = new T.Color(item.hex).multiplyScalar(0.15);
-      const back = new T.Mesh(geometry(depth, -0.2), new T.MeshStandardMaterial({
-        color: lining, alphaMap: new T.CanvasTexture(depth.mask()), roughness: 1, alphaTest: 0.5, side: T.DoubleSide,
-      }));
+      const shape = files[i * 3 + 2];
+      const cloth = buildCloth(T, { photo: files[i * 3], back: files[i * 3 + 1], mesh: shape, hex: item.hex, light: isLight() });
       const mesh = new T.Group();
-      mesh.add(front, back);
+      cloth.group.scale.setScalar(UNIT);
+      cloth.group.position.y = (BOX.cy - shape.top) * UNIT;
+      mesh.add(cloth.group);
       root.add(mesh);
-      return { mesh, front, back, lining, depth };
+      return {
+        mesh, cloth, h: shape.len * UNIT, w: shape.wide * UNIT, mid: (BOX.cy - shape.top - shape.len / 2) * UNIT,
+        yaw: null, low: 0, vlow: 0, x: 0, bend: 0, vbend: 0,
+      };
     });
     root.visible = true;
-    draw();
+    draw(0);
   }
 
   function resize() {
@@ -127,44 +67,72 @@ export async function createScene(host) {
     camera.aspect = aspect;
     camD = Math.max(9, 2.2 / (VIEW * aspect * 0.86));
     camera.updateProjectionMatrix();
-    draw();
+    draw(0);
   }
 
-  function draw() {
+  function draw(dt) {
     camera.position.set(pointer.x * 0.35, -0.1 - pointer.y * 0.2, camD);
     camera.lookAt(0, -0.1, 0);
     key.position.set(-3 + pointer.x * 5, 3 - pointer.y * 3, 6);
-    root.rotation.y = group.ry + pointer.x * 0.16 + pointer.spin;
+    root.rotation.y = group.ry + pointer.x * 0.16;
     const spread = narrow ? 0.3 : Math.min(1, aspect / 1.55);
-    parts.forEach(({ mesh, front, back, lining, depth }, i) => {
-      const s = state[i];
-      const need = Math.max(depth.h / (VIEW * (narrow ? 0.52 : 0.74)), depth.w / (VIEW * aspect * (narrow ? 0.84 : 0.5)));
-      const f = s.focus, away = Math.abs(s.x) > 4 ? 1 : 0;
+    parts.forEach((p, i) => {
+      const { mesh, cloth } = p, s = state[i], u = cloth.uniforms;
+      const need = Math.max(p.h / (VIEW * (narrow ? 0.52 : 0.74)), p.w / (VIEW * aspect * (narrow ? 0.84 : 0.5)));
+      const f = s.focus, away = Math.abs(s.x) > 4 ? 1 : 0, nest = s.nest * (1 - s.center), yaw = s.ry + pointer.spin;
+      const x = s.x * (away ? 1 : spread) * (narrow ? 1 - f : 1);
       mesh.position.set(
-        s.x * (away ? 1 : spread) * (narrow ? 1 - f : 1),
-        s.y * (narrow ? 1 : 0) - depth.mid * s.center + (narrow ? 0.55 * f : 0),
-        s.nest * (1 - s.center) + s.z + (camD - need) * f,
+        x + Math.sin(yaw) * nest,
+        s.y * (narrow ? 1 : 0) - p.mid * s.center + (narrow ? 0.55 * f : 0),
+        Math.cos(yaw) * nest + s.z + (camD - need) * f,
       );
-      mesh.scale.x = 1 - (1 - s.slim) * (1 - s.center);   // lapisan dalam sedikit lebih ramping saat dikenakan
-      mesh.rotation.set(s.rx, s.ry, 0);
-      front.material.color.setScalar(s.dim);
-      back.material.color.copy(lining).multiplyScalar(s.dim);
+      mesh.scale.x = 1 - (1 - s.slim) * (1 - s.center);
+      mesh.scale.z = 1 - (1 - s.slim) * 4 * (1 - s.center);   // lapisan dalam sedikit lebih ramping saat dikenakan
+      mesh.rotation.set(s.rx, yaw, 0);
+      cloth.dim(s.dim);
       mesh.visible = s.dim > 0.02;
+
+      // Kain menyusul: ujung bawah telat berputar dan telat bergeser
+      const total = yaw + root.rotation.y;
+      if (p.yaw === null) { p.low = total; p.x = x; }
+      p.yaw = total;
+      const speed = dt ? clamp((x - p.x) / dt, 9) : 0;
+      p.x = x;
+      for (let t = 0; t < dt; t += STEP) {
+        p.vlow += (48 * (total - p.low) - 5 * p.vlow) * STEP;
+        p.low += p.vlow * STEP;
+        p.vbend += (36 * (-speed * 0.045 - p.bend) - 4.2 * p.vbend) * STEP;
+        p.bend += p.vbend * STEP;
+      }
+      const loose = 0.35 + 0.65 * s.center;               // saat dikenakan bertumpuk, gerakannya lebih kecil
+      u.uTime.value = time + i * 2.4 * s.center;
+      u.uTwist.value = (clamp(p.low - total, 0.8) + Math.sin(time * 0.9 + i * 2) * 0.05 * s.center) * loose;
+      const bend = clamp(p.bend, 0.3) * loose + Math.sin(time * 1.1) * 0.01;
+      u.uBend.value.set(Math.cos(total) * bend, Math.sin(total) * bend);
+      u.uRipple.value = (6 + Math.min(20, Math.abs(p.vlow) * 5 + Math.abs(p.vbend) * 14)) * loose;
     });
     renderer.render(scene, camera);
   }
 
-  function loop() {
+  function loop(now) {
     raf = 0;
     if (!visible) return;
+    const dt = Math.min(0.05, (now - last) / 1000 || 0.016);
+    last = now;
+    time += dt;
+    smooth(dt);
     pointer.x += (pointer.tx - pointer.x) * 0.07;
     pointer.y += (pointer.ty - pointer.y) * 0.07;
-    if (!drag) pointer.spin *= 0.93;
-    draw();
+    if (drag === null) {
+      pointer.spin += pointer.v;
+      pointer.v *= 0.94;
+      // Putaran dibiarkan di tempatnya; begitu scroll dilanjutkan, baju kembali menghadap depan
+      if (settle) pointer.spin += (Math.round(pointer.spin / (2 * Math.PI)) * 2 * Math.PI - pointer.spin) * 0.07;
+    }
+    draw(dt);
     raf = requestAnimationFrame(loop);
   }
 
-  let drag = null;
   host.addEventListener('pointermove', e => {
     const r = host.getBoundingClientRect();
     if (e.pointerType === 'mouse') {
@@ -172,18 +140,21 @@ export async function createScene(host) {
       pointer.ty = ((e.clientY - r.top) / r.height) * 2 - 1;
     }
     if (drag !== null) {
-      pointer.spin = Math.max(-0.9, Math.min(0.9, pointer.spin + (e.clientX - drag) * 0.006));
+      const d = (e.clientX - drag) * 0.0085;
+      pointer.spin += d;
+      pointer.v = pointer.v * 0.5 + d * 0.5;
       drag = e.clientX;
     }
   });
-  host.addEventListener('pointerdown', e => { drag = e.clientX; });
+  host.addEventListener('pointerdown', e => { drag = e.clientX; pointer.v = 0; settle = false; });
   ['pointerup', 'pointercancel'].forEach(t => window.addEventListener(t, () => { drag = null; }));
   host.addEventListener('pointerleave', () => { pointer.tx = pointer.ty = 0; });
+  window.addEventListener('scroll', () => { settle = true; }, { passive: true });
 
   new ResizeObserver(resize).observe(host);
   new IntersectionObserver(([e]) => {
     visible = e.isIntersecting;
-    if (visible && !raf) raf = requestAnimationFrame(loop);
+    if (visible && !raf) { last = performance.now(); raf = requestAnimationFrame(loop); }
   }).observe(host);
   resize();
   const reset = () => { state.forEach((s, i) => Object.assign(s, makeState(i))); group.ry = 0; };

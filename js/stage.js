@@ -1,4 +1,5 @@
 import { renderFigure } from './figure.js';
+import { createPeople } from './people3d.js';
 
 const SIZES = ['XS', 'S', 'M', 'L', 'XL'];
 const SWIPE = 40;
@@ -33,7 +34,15 @@ export function initStage(root, { looks, store, bag, onBagChange }) {
 
     models.forEach((m, i) => {
       const pos = ((i - active + half + looks.length) % looks.length) - half;
+      // Yang pindah dari ujung ke ujung tidak meluncur melintasi panggung: hilang, lalu muncul pelan di sisi lain
+      const across = Math.abs(pos - m.dataset.pos) > half;
+      if (across) m.style.transition = 'none';
       m.dataset.pos = pos;
+      if (across) {
+        m.offsetWidth;
+        m.style.transition = '';
+        m.animate([{ opacity: 0 }, {}], { duration: 600, easing: 'ease-out' });
+      }
       m.setAttribute('aria-label', pos ? `Pilih look ${looks[i].name}` : `Look ${looks[i].name}, sedang dipilih`);
       m.setAttribute('aria-pressed', String(!pos));
     });
@@ -116,4 +125,11 @@ export function initStage(root, { looks, store, bag, onBagChange }) {
 
   store.subscribe(render);
   render(store.get());
+
+  // Model hidup menggantikan foto diam begitu siap; kalau gagal, fotonya tetap tampil
+  if (looks.every(l => l.hasPhotos) && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    createPeople(track, { looks, slots: models.map((el, i) => ({ el, look: looks[i] })), onLost: () => root.classList.remove('is-alive') })
+      .then(() => root.classList.add('is-alive'))
+      .catch(e => console.warn('Model 3D tidak tersedia, memakai foto biasa.', e));
+  }
 }

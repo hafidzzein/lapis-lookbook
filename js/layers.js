@@ -1,5 +1,6 @@
 import { renderFigure } from './figure.js';
 import { createScene } from './scene3d.js';
+import { createPeople } from './people3d.js';
 
 const GSAP = 'https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist';
 const loadScript = src => new Promise((ok, no) => {
@@ -18,6 +19,10 @@ export function initLayers(root, { looks, store }) {
   const figs = steps.map(s => s.querySelector('[data-fig]'));
   const caps = steps.map(s => s.querySelector('[data-cap]'));
 
+  // Kotak 9:16 di dalam bingkai final: foto dipasang rata bawah dan di tengah
+  const slot = (fig, look) => ({ look, el: fig });
+  let people = null;
+
   function render(active) {
     const look = looks[active];
     root.querySelectorAll('[data-look]').forEach(n => { n.textContent = look.name; });
@@ -25,7 +30,9 @@ export function initLayers(root, { looks, store }) {
       figs[i].replaceChildren(renderFigure(look, i + 1, { lazy: true }));
       caps[i].innerHTML = `<p class="cap-label">${LABELS[i]}</p><h3>${item.name}</h3><p>${item.material}</p>`;
     });
-    $('final').replaceChildren(renderFigure(look, 3, { lazy: true }));
+    const fig = renderFigure(look, 3, { lazy: true });
+    $('final').replaceChildren(fig, ...(people ? [people.canvas] : []));
+    people?.show([slot(fig, look)]).catch(() => people?.destroy());
   }
   store.subscribe(render);
   render(store.get());
@@ -50,7 +57,7 @@ export function initLayers(root, { looks, store }) {
         tl?.scrollTrigger?.kill();
         tl?.kill();
         scene?.reset();
-        gsap.set([$('intro'), ...caps, $('outro'), $('final'), $('scene')], { clearProps: 'all' });
+        gsap.set([$('intro'), ...caps, $('outro'), $('final'), $('scene'), $('turn-hint')], { clearProps: 'all' });
         root.classList.remove('is-3d');
         ScrollTrigger.refresh();
       };
@@ -69,11 +76,24 @@ export function initLayers(root, { looks, store }) {
         scene.canvas.addEventListener('webglcontextlost', stop);
         unsubscribe = store.subscribe(i => scene.setLook(looks[i]).catch(stop));
         await scene.setLook(looks[store.get()]);
+        startPeople();
         addEventListener('scroll', activate, { passive: true });
         activate();
       }).catch(e => { console.warn('Panggung 3D tidak tersedia, memakai foto biasa.', e); stop(); });
       return stop;
     });
+  }
+
+  // Model di akhir cerita ikut hidup
+  async function startPeople() {
+    if (people) return;
+    const host = $('final');
+    try {
+      const made = await createPeople(host, { looks, slots: [slot(host.firstChild, looks[store.get()])], onLost: () => { people = null; host.classList.remove('is-alive'); } });
+      people = made;
+      host.classList.add('is-alive');
+      render(store.get());
+    } catch (e) { console.warn('Model 3D tidak tersedia, memakai foto biasa.', e); }
   }
 
   function buildTimeline({ state, group }, gsap) {
@@ -107,6 +127,7 @@ export function initLayers(root, { looks, store }) {
     state.forEach(s => t.to(s, { x: 0, y: 0, z: 0, ry: 0, focus: 0, center: 0, dim: 1, duration: 1.1 }, 8.1));
     t.to(scene, { autoAlpha: 0, duration: 0.5 }, 9.3)
       .to(final, { autoAlpha: 1, duration: 0.5 }, 9.2)
+      .to($('turn-hint'), { autoAlpha: 0, duration: 0.3 }, 9.1)
       .to(outro, { autoAlpha: 1, y: 0, duration: 0.4 }, 9.4)
       .to({}, { duration: 0.6 });
     t.fromTo($('progress'), { scaleX: 0 }, { scaleX: 1, duration: t.duration(), ease: 'none' }, 0);
