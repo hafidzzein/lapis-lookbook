@@ -1,3 +1,4 @@
+import { dress } from './data.js';
 import { renderFigure } from './figure.js';
 import { createScene } from './scene3d.js';
 import { createPeople } from './people3d.js';
@@ -24,11 +25,12 @@ export function initLayers(root, { looks, store }) {
   const caps = steps.map(s => s.querySelector('[data-cap]'));
 
   // Kotak 9:16 di dalam bingkai final: foto dipasang rata bawah dan di tengah
+  const worn = i => dress(looks[i], store.tone(i));
   const slot = (fig, look) => ({ look, el: fig });
   let people = null;
 
   function render(active) {
-    const look = looks[active];
+    const look = worn(active);
     root.querySelectorAll('[data-look]').forEach(n => { n.textContent = look.name; });
     look.items.forEach((item, i) => {
       figs[i].replaceChildren(renderFigure(look, i + 1, { lazy: true }));
@@ -39,6 +41,7 @@ export function initLayers(root, { looks, store }) {
     people?.show([slot(fig, look)]).catch(() => people?.destroy());
   }
   store.subscribe(render);
+  store.onTone(i => { if (i === store.get()) render(i); });
   render(store.get());
 
   if (looks.every(l => l.hasPhotos)) {
@@ -64,7 +67,7 @@ export function initLayers(root, { looks, store }) {
             solid = made;
             made.canvas.addEventListener('webglcontextlost', dropSolid);
           }
-          await solid.setLook(looks[store.get()]);
+          await solid.setLook(worn(store.get()));
         } catch (e) { console.warn('Baju 3D tidak tersedia, memakai foto saja.', e); dropSolid(); }
       };
       const seen = new IntersectionObserver(([e]) => {
@@ -83,18 +86,20 @@ export function initLayers(root, { looks, store }) {
         ScrollTrigger.refresh();
       };
       addEventListener('scroll', activate, { passive: true });
-      flat.setLook(looks[store.get()]).then(activate);
+      flat.setLook(worn(store.get())).then(activate);
 
       // Baju diganti setelah panggung bundar di atas selesai berputar, supaya putarannya mulus
-      const off = store.subscribe(i => {
+      const change = i => {
         clearTimeout(wait);
         solid?.hide();
-        wait = setTimeout(() => { flat.setLook(looks[i]); if (near) prepare(); }, root.getBoundingClientRect().top < innerHeight * 0.5 ? 0 : 1000);
-      });
+        wait = setTimeout(() => { flat.setLook(worn(i)); if (near) prepare(); }, root.getBoundingClientRect().top < innerHeight * 0.5 ? 0 : 1000);
+      };
+      const off = store.subscribe(change), offTone = store.onTone(i => { if (i === store.get()) change(i); });
       return () => {
         dead = true;
         clearTimeout(wait);
         off();
+        offTone();
         seen.disconnect();
         removeEventListener('scroll', activate);
         tl?.scrollTrigger?.kill();
@@ -113,7 +118,7 @@ export function initLayers(root, { looks, store }) {
     if (people || isLite()) return;
     const host = $('final');
     try {
-      const made = await createPeople(host, { looks, slots: [slot(host.firstChild, looks[store.get()])], onLost: () => { people = null; host.classList.remove('is-alive'); } });
+      const made = await createPeople(host, { looks, slots: [slot(host.firstChild, worn(store.get()))], onLost: () => { people = null; host.classList.remove('is-alive'); } });
       people = made;
       host.classList.add('is-alive');
       render(store.get());

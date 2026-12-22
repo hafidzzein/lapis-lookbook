@@ -1,4 +1,4 @@
-import { LOOKS } from './data.js';
+import { LOOKS, dress } from './data.js';
 import { createBag } from './state.js';
 
 const LAYER = ['kemeja', 'tengah', 'luar'];
@@ -7,11 +7,12 @@ const bag = createBag(safeStorage());
 const $ = n => document.querySelector(`[data-${n}]`);
 const list = $('lines');
 
-// "senja" = satu look lengkap, "senja/luar" = satu baju
+// "senja" = satu look lengkap, "senja~1" = look yang sama dengan warna kedua, "senja/luar" = satu baju
 function describe(id) {
-  const [lookId, layer] = id.split('/');
-  const look = LOOKS.find(l => l.id === lookId);
-  if (!look) return null;
+  const [who, layer] = id.split('/'), [lookId, tone = 0] = who.split('~');
+  const base = LOOKS.find(l => l.id === lookId);
+  if (!base?.colors[tone]) return null;
+  const look = dress(base, +tone);
   if (!layer) return { name: `Look ${look.name} lengkap`, text: look.items.map(i => i.name).join(', '), image: look.images[2] };
   const n = LAYER.indexOf(layer);
   return n < 0 ? null : { name: look.items[n].name, text: look.items[n].material, image: look.hangs[n] };

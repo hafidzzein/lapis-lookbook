@@ -1,6 +1,7 @@
 import { renderFigure } from './figure.js';
 import { createPeople } from './people3d.js';
-import { isLite } from './assets3d.js';
+import { isLite, loadImage } from './assets3d.js';
+import { dress } from './data.js';
 import { flyToBag } from './bag-ui.js';
 
 const SIZES = ['XS', 'S', 'M', 'L', 'XL'];
@@ -13,7 +14,8 @@ export function initStage(root, { looks, store, bag }) {
   const counter = root.querySelector('[data-counter]');
   const $ = name => panel.querySelector(`[data-${name}]`);
   const half = Math.floor(looks.length / 2);
-  let addedTimer, dragged = false;
+  const worn = i => dress(looks[i], store.tone(i));
+  let addedTimer, dragged = false, people = null, picked = 0;
 
   const models = looks.map((look, i) => {
     const b = document.createElement('button');
@@ -81,13 +83,39 @@ export function initStage(root, { looks, store, bag }) {
     }
     counter.textContent = `${active + 1} dari ${looks.length}`;
     $('name').textContent = look.name;
-    $('description').textContent = look.description;
     $('colors').innerHTML = look.colors.map((c, i) =>
-      `<label class="swatch"><input type="radio" name="color" value="${c.name}"${i ? '' : ' checked'}><span style="--dot:${c.hex}"></span><b class="sr">${c.name}</b></label>`).join('');
-    $('color-name').textContent = look.colors[0].name;
+      `<label class="swatch"><input type="radio" name="color" value="${c.name}"${i === store.tone(active) ? ' checked' : ''}><span style="--dot:${c.hex}"></span><b class="sr">${c.name}</b></label>`).join('');
+    picked++;
+    describe(active);
+  }
+
+  // Bagian panel yang ikut berubah saat warnanya diganti
+  function describe(active) {
+    const look = worn(active);
+    $('description').textContent = look.description;
+    $('color-name').textContent = look.colors[store.tone(active)].name;
     $('items').innerHTML = look.items.map(i => `<li><strong>${i.name}</strong><span>${i.material}</span></li>`).join('');
     resetAdd();
   }
+
+  // Fotonya ditunggu dulu, supaya orang, nama, dan bagian Lapisan berganti bersamaan
+  async function pickColor() {
+    const active = store.get(), mine = ++picked, radios = [...$('colors').querySelectorAll('input')];
+    const tone = radios.findIndex(r => r.checked), src = dress(looks[active], tone).images[2];
+    try {
+      await loadImage(src);
+      if (mine === picked) store.setTone(active, tone);
+    } catch {
+      if (mine !== picked) return;
+      radios[store.tone(active)].checked = true;
+      $('status').textContent = 'Warnanya gagal dimuat. Coba pilih lagi.';
+    }
+  }
+  store.onTone(i => {
+    models[i].querySelector('img')?.setAttribute('src', worn(i).images[2]);
+    people?.recolor(worn(i)).catch(e => console.warn('Warna di model 3D gagal dimuat.', e));
+    if (i === store.get()) { hideLens(); describe(i); }
+  });
 
   function resetAdd() {
     clearTimeout(addedTimer);
@@ -95,14 +123,14 @@ export function initStage(root, { looks, store, bag }) {
     $('status').textContent = '';
   }
 
-  $('colors').addEventListener('change', e => { $('color-name').textContent = e.target.value; });
+  $('colors').addEventListener('change', pickColor);
   $('add').addEventListener('click', () => {
     const size = panel.querySelector('[name=size]:checked').value;
-    const look = looks[store.get()];
-    bag.add(look.id, size);
+    const look = worn(store.get()), tone = store.tone(store.get());
+    bag.add(tone ? `${look.id}~${tone}` : look.id, size);
     flyToBag(look.images[2], models[store.get()].getBoundingClientRect(), null, bag.count);
     $('add').textContent = 'Sudah masuk tas';
-    $('status').textContent = `Look ${looks[store.get()].name} ukuran ${size} masuk ke tas.`;
+    $('status').textContent = `Look ${look.name} warna ${look.colors[tone].name} ukuran ${size} masuk ke tas.`;
     clearTimeout(addedTimer);
     addedTimer = setTimeout(resetAdd, 2200);
   });
@@ -114,7 +142,7 @@ export function initStage(root, { looks, store, bag }) {
   const lens = root.querySelector('[data-lens]');
   const ZOOM = 2.6, hideLens = () => lens.classList.remove('is-on');
   track.addEventListener('pointermove', e => {
-    const look = looks[store.get()], img = models[store.get()].querySelector('img');
+    const look = worn(store.get()), img = models[store.get()].querySelector('img');
     if (e.pointerType !== 'mouse' || e.buttons || !img) return hideLens();
     const r = img.getBoundingClientRect(), t = track.parentElement.getBoundingClientRect();
     const x = e.clientX - r.left, y = e.clientY - r.top;
@@ -172,7 +200,11 @@ export function initStage(root, { looks, store, bag }) {
   // Model hidup menggantikan foto diam begitu siap; kalau gagal, fotonya tetap tampil
   if (looks.every(l => l.hasPhotos) && !isLite() && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
     createPeople(track, { looks, slots: models.map((el, i) => ({ el, look: looks[i] })), onLost: () => root.classList.remove('is-alive') })
-      .then(() => root.classList.toggle('is-alive', !isLite()))
+      .then(made => {
+        people = made;
+        root.classList.toggle('is-alive', !isLite());
+        return Promise.all(looks.map((_, i) => made.recolor(worn(i))));      // warna yang dipilih selagi memuat
+      })
       .catch(e => console.warn('Model 3D tidak tersedia, memakai foto biasa.', e));
   }
 }

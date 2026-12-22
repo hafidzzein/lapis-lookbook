@@ -2,7 +2,7 @@ const BAG_KEY = 'lapis-bag';
 
 export function createStore(count) {
   let index = 0;
-  const subs = new Set();
+  const subs = new Set(), toneSubs = new Set(), tones = Array(count).fill(0);     // tones = pilihan warna tiap look
   const set = i => {
     const next = ((i % count) + count) % count;
     if (next === index) return;
@@ -14,6 +14,13 @@ export function createStore(count) {
     set,
     next: () => set(index + 1),
     prev: () => set(index - 1),
+    tone: i => tones[i],
+    setTone(i, tone) {
+      if (tones[i] === tone) return;
+      tones[i] = tone;
+      toneSubs.forEach(fn => fn(i));
+    },
+    onTone: fn => { toneSubs.add(fn); return () => toneSubs.delete(fn); },
     subscribe: fn => { subs.add(fn); return () => subs.delete(fn); },
   };
 }

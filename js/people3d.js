@@ -37,6 +37,24 @@ export async function createPeople(host, { slots, looks, pull = 1, onLost }) {
 
   const cache = new Map();
   let queue = Promise.resolve();                   // foto naik ke kartu grafis satu per satu
+  const upload = async photo => {
+    const map = new T.Texture(photo);
+    map.colorSpace = T.SRGBColorSpace;
+    map.anisotropy = 4;
+    map.needsUpdate = true;
+    await (queue = queue.then(pause).then(() => renderer.initTexture(map)));
+    return map;
+  };
+  // Ganti warna baju: orangnya sama, hanya fotonya yang ditukar
+  async function recolor(look) {
+    const p = await cache.get(look.id), src = look.images[2];
+    if (!p || p.src === src) return;
+    p.src = src;
+    const map = await upload(await loadImage(src));
+    if (p.src !== src || dead) return map.dispose();
+    p.mat.map.dispose();
+    p.mat.map = map;
+  }
   const load = look => {
     if (!cache.has(look.id)) cache.set(look.id, (async () => {
       const [photo, map16] = await Promise.all([loadImage(look.images[2]), loadImage(look.body)]);
@@ -48,12 +66,7 @@ export async function createPeople(host, { slots, looks, pull = 1, onLost }) {
       const pos = geo.attributes.position, uv = geo.attributes.uv;
       for (let i = 0; i < pos.count; i++) pos.setZ(i, depth.height(uv.getX(i), 1 - uv.getY(i)) * 92);
       geo.computeVertexNormals();
-      const map = new T.Texture(photo);
-      map.colorSpace = T.SRGBColorSpace;
-      map.anisotropy = 4;
-      map.needsUpdate = true;
-      queue = queue.then(pause).then(() => renderer.initTexture(map));
-      await queue;
+      const map = await upload(photo);
       const mat = new T.MeshStandardMaterial({ map, roughness: 1, transparent: true, alphaTest: 0.03 });
       mat.customProgramCacheKey = () => 'orang';
       mat.onBeforeCompile = s => {
@@ -64,7 +77,7 @@ export async function createPeople(host, { slots, looks, pull = 1, onLost }) {
       const mesh = new T.Mesh(geo, mat);
       mesh.visible = false;
       scene.add(mesh);
-      return { mesh, mat, uniforms, seed: Math.random() * 20, turn: 0, vturn: 0, arm: 0, varm: 0, x: null, v: 0 };
+      return { src: look.images[2], mesh, mat, uniforms, seed: Math.random() * 20, turn: 0, vturn: 0, arm: 0, varm: 0, x: null, v: 0 };
     })());
     return cache.get(look.id);
   };
@@ -76,6 +89,7 @@ export async function createPeople(host, { slots, looks, pull = 1, onLost }) {
   async function show(entries) {
     const mine = ++version;
     const people = await Promise.all(entries.map(e => load(e.look)));
+    await Promise.all(entries.map(e => recolor(e.look)));
     if (mine !== version || dead) return;
     cache.forEach(async p => { (await p).mesh.visible = false; });
     shown = people.map((p, i) => ({ p, el: entries[i].el }));
@@ -157,5 +171,5 @@ export async function createPeople(host, { slots, looks, pull = 1, onLost }) {
   };
   canvas.addEventListener('webglcontextlost', destroy);
   if (isLite()) destroy(); else onLite(destroy);
-  return { canvas, show, destroy };
+  return { canvas, show, recolor, destroy };
 }

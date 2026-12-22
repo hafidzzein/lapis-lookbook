@@ -17,7 +17,8 @@ export const LOOKS = [
     id: 'senja', name: 'Autumn',
     description: 'Coat unta panjang di atas rajut krem. Hangat, jatuhnya rapi, dan mudah dipadukan.',
     theme: { bg: '#D9C2A0', ink: '#2A1D12', accent: '#6B3F1D', panel: '#EBDCC3', night: '#23160D' },
-    colors: [{ name: 'Camel', hex: '#B98350' }, { name: 'Espresso', hex: '#3B281C' }],
+    colors: [{ name: 'Camel', hex: '#B98350' }, { name: 'Espresso', hex: '#46301F', outer: 'Espresso Long Coat',
+      description: 'Coat cokelat kopi panjang di atas rajut krem. Hangat, jatuhnya rapi, dan mudah dipadukan.' }],
     items: [
       { layer: 'kemeja', category: 'kemeja', name: 'White Oxford Shirt', material: 'Katun oxford, kerah kancing', hex: '#F4F1EA' },
       { layer: 'tengah', category: 'sweater', name: 'Cream Knit Sweater', material: 'Wol merino, leher bulat', hex: '#E9DCC3' },
@@ -39,7 +40,8 @@ export const LOOKS = [
     id: 'malam', name: 'Winter',
     description: 'Puffer hitam bervolume dengan lapisan abu gelap. Tegas tanpa banyak detail.',
     theme: { bg: '#1B2126', ink: '#F1EEE8', accent: '#E0B97A', panel: '#262E34', night: '#0D1115' },
-    colors: [{ name: 'Black', hex: '#101214' }, { name: 'Sand', hex: '#C9B697' }],
+    colors: [{ name: 'Black', hex: '#101214' }, { name: 'Sand', hex: '#BFAC8C', outer: 'Sand Puffer',
+      description: 'Puffer warna pasir bervolume dengan lapisan abu gelap. Terang tanpa banyak detail.' }],
     items: [
       { layer: 'kemeja', category: 'kemeja', name: 'Black Poplin Shirt', material: 'Katun poplin, kancing tersembunyi', hex: '#2A2D31' },
       { layer: 'tengah', category: 'sweater', name: 'Charcoal Sweater', material: 'Rajut katun tebal', hex: '#6A7178' },
@@ -61,7 +63,8 @@ export const LOOKS = [
     id: 'kabut', name: 'Spring',
     description: 'Blazer wol abu dengan kemeja biru muda. Rapi untuk kerja, santai untuk akhir pekan.',
     theme: { bg: '#CBD3D8', ink: '#1A2228', accent: '#33506A', panel: '#E0E6E9', night: '#121C25' },
-    colors: [{ name: 'Grey', hex: '#8C949A' }, { name: 'Navy', hex: '#22324A' }],
+    colors: [{ name: 'Grey', hex: '#8C949A' }, { name: 'Navy', hex: '#232C3D', outer: 'Navy Wool Blazer',
+      description: 'Blazer wol biru tua dengan kemeja biru muda. Rapi untuk kerja, santai untuk akhir pekan.' }],
     items: [
       { layer: 'kemeja', category: 'kemeja', name: 'Light Blue Shirt', material: 'Katun chambray lembut', hex: '#A9C3DA' },
       { layer: 'tengah', category: 'sweater', name: 'Navy Knit Vest', material: 'Wol halus, kerah V', hex: '#22324A' },
@@ -83,7 +86,8 @@ export const LOOKS = [
     id: 'tanah', name: 'Harvest',
     description: 'Jaket suede cokelat dan rajut karat. Teksturnya makin bagus seiring dipakai.',
     theme: { bg: '#3A2219', ink: '#F6E9DC', accent: '#E8A670', panel: '#4A2E23', night: '#190D08' },
-    colors: [{ name: 'Brown', hex: '#7A4A2E' }, { name: 'Black', hex: '#1D1714' }],
+    colors: [{ name: 'Brown', hex: '#7A4A2E' }, { name: 'Black', hex: '#262120', outer: 'Black Suede Jacket',
+      description: 'Jaket suede hitam dan rajut karat. Teksturnya makin bagus seiring dipakai.' }],
     items: [
       { layer: 'kemeja', category: 'kemeja', name: 'Cream Flannel Shirt', material: 'Flanel katun sikat', hex: '#EBDFC9' },
       { layer: 'tengah', category: 'sweater', name: 'Rust Knit Sweater', material: 'Wol domba, rajut rusuk', hex: '#B5552C' },
@@ -105,7 +109,8 @@ export const LOOKS = [
     id: 'lumut', name: 'Summer',
     description: 'Jaket lapangan hijau zaitun dengan banyak saku. Ringan dan siap dipakai jalan.',
     theme: { bg: '#C3C8AE', ink: '#20261A', accent: '#46552A', panel: '#DADECB', night: '#151A0F' },
-    colors: [{ name: 'Olive', hex: '#66704A' }, { name: 'Khaki', hex: '#A89468' }],
+    colors: [{ name: 'Olive', hex: '#66704A' }, { name: 'Khaki', hex: '#B0946E', outer: 'Khaki Field Jacket',
+      description: 'Jaket lapangan warna khaki dengan banyak saku. Ringan dan siap dipakai jalan.' }],
     items: [
       { layer: 'kemeja', category: 'kemeja', name: 'White Linen Shirt', material: 'Linen, kerah tegak', hex: '#F5F2EA' },
       { layer: 'tengah', category: 'sweater', name: 'Wheat Cardigan', material: 'Katun rajut, kancing kayu', hex: '#C49A5B' },
@@ -124,3 +129,20 @@ export const LOOKS = [
     cuts: CUTS.lumut,
   },
 ];
+
+// Look dengan baju luar warna lain (tone = urutan di colors). Fotonya dibuat oleh tools/recolor.py
+const worn = new Map();
+export function dress(look, tone) {
+  const c = look.colors[tone];
+  if (!tone || !c) return look;
+  const key = `${look.id}~${tone}`;
+  if (!worn.has(key)) {
+    const swap = (list, kind) => [...list.slice(0, 2), `assets/img/warna/${look.id}-${kind}3.webp`];
+    const items = [...look.items.slice(0, 2), { ...look.items[2], name: c.outer, hex: c.hex }];
+    worn.set(key, {
+      ...look, tone, items, description: c.description ?? look.description,
+      images: swap(look.images, ''), fronts: swap(look.fronts, 'f'), backs: swap(look.backs, 'b'), hangs: swap(look.hangs, 'h'), opens: swap(look.opens, 'o'),
+    });
+  }
+  return worn.get(key);
+}

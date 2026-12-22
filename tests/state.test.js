@@ -37,3 +37,8 @@ test('perubahan dari halaman lain ikut terbaca', () => {
   assert.equal(one.count(), 1); one.add('b', 'S'); assert.equal(two.count(), 2);
 });
 test('isi tas yang tidak valid diabaikan', () => assert.equal(createBag(mem({ 'lapis-bag': '[null,1,{"lookId":"a","size":"M"}]' })).count(), 1));
+test('warna diingat per look', () => {
+  const s = createStore(5), seen = []; s.onTone(i => seen.push(i));
+  s.setTone(1, 1); s.setTone(1, 1); s.next(); s.next();
+  assert.deepEqual([s.tone(0), s.tone(1), seen], [0, 1, [1]]);
+});
