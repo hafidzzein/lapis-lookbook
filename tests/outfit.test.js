@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { statSync } from 'node:fs';
-import { MODELS, PARTS, PAIRINGS, SIZES, clothSrc, createOutfit, decode, describeOutfit, describePart, encode, layerSrc, productSrc } from '../js/outfit.js';
+import { MODELS, PARTS, PAIRINGS, SIZES, clothSrc, createOutfit, decode, describeOutfit, describePart, encode, layerSrc, productSrc, shoe3dSrc } from '../js/outfit.js';
 import { createBag } from '../js/state.js';
 
 const start = { model: 'wanita', picks: {
@@ -84,6 +84,6 @@ test('berkas celana dan sepatu untuk Koleksi ada', () => {
   const has = f => assert.ok(statSync(new URL(`../${f}`, import.meta.url)).size <= 150_000, f);
   for (const tone of [0, 1]) {
     for (const p of PARTS.celana) { has(productSrc('celana', p.id, tone)); Object.values(clothSrc(p.id, tone)).forEach(has); }
-    for (const p of PARTS.sepatu) has(productSrc('sepatu', p.id, tone));
+    for (const p of PARTS.sepatu) { has(productSrc('sepatu', p.id, tone)); Object.values(shoe3dSrc(p.id, tone)).forEach(has); }
   }
 });

@@ -4,7 +4,8 @@ import { renderFigure } from './figure.js';
 import { createRail } from './rail3d.js';
 import { isLite, loadImage, onLite } from './assets3d.js';
 import { flyToBag } from './bag-ui.js';
-import { PARTS, SIZES as PART_SIZES, clothSrc, productSrc } from './outfit.js';
+import { createShoe } from './shoe3d.js';
+import { PARTS, SIZES as PART_SIZES, clothSrc, productSrc, shoe3dSrc } from './outfit.js';
 
 const FILTERS = [['semua', 'Semua'], ['kemeja', 'Shirts'], ['sweater', 'Knitwear'], ['jaket', 'Outerwear'], ['celana', 'Pants'], ['sepatu', 'Shoes']];
 const LAYER = { kemeja: 1, tengah: 2, luar: 3 };
@@ -153,7 +154,7 @@ export function initCollection(root, { looks, store, bag, wear }) {
   });
 
   // Detail
-  let current, timer, opener, tone = 0;
+  let current, timer, opener, tone = 0, shoe = null, visit = 0;
   const in3d = () => rail && current?.part !== 'sepatu';
   const imageOf = item => item.part ? productSrc(item.part, item.id, tone) : item.image;
   const resetAdd = () => { clearTimeout(timer); $('piece-add').textContent = 'Masukkan ke tas'; $('piece-status').textContent = ''; };
@@ -178,8 +179,29 @@ export function initCollection(root, { looks, store, bag, wear }) {
     $('piece-color').textContent = item.colors[tone].name;
     $('hang').querySelector('.figure img').src = src;
     if (in3d()) rail.dress(item.key, clothSrc(item.id, tone));
+    shoe?.dress(shoe3dSrc(item.id, tone).photo).catch(() => dropShoe());
   });
+  // Fotonya tampil dulu; versi 3D menggantikannya begitu siap, dan foto kembali kalau 3D-nya gagal
+  function dropShoe() {
+    visit++;
+    shoe?.destroy();
+    shoe = null;
+    piece.classList.remove('has-shoe');
+  }
+  async function liftShoe(item, figure) {
+    if (isLite() || still.matches) return;
+    const mine = ++visit;
+    try {
+      const made = await createShoe(figure, shoe3dSrc(item.id, 0));
+      if (mine !== visit) return made.destroy();
+      shoe = made;
+      made.canvas.addEventListener('webglcontextlost', () => { if (shoe === made) dropShoe(); });
+      piece.classList.add('has-shoe');
+      if (tone) made.dress(shoe3dSrc(item.id, tone).photo).catch(() => dropShoe());
+    } catch (e) { console.warn('Sepatu 3D tidak tersedia, memakai foto biasa.', e); }
+  }
   function openShoe(item, button) {
+    dropShoe();
     current = item; opener = button; tone = 0;
     const box = $('hang'), img = Object.assign(new Image(), { src: item.image, alt: '', draggable: false }), figure = document.createElement('span');
     figure.className = 'figure shoe-view';
@@ -194,6 +216,8 @@ export function initCollection(root, { looks, store, bag, wear }) {
     box.replaceChildren(figure);
     piece.showModal();
     piece.scrollTop = 0;
+    $('turn-hint-piece').textContent = 'Geser sepatunya untuk memutar.';
+    liftShoe(item, figure);
     if (!still.matches) figure.animate([{ transform: 'translateY(40px) scale(.86)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 450, easing: 'cubic-bezier(.22,1,.36,1)' });
   }
   function openPiece(i) {
@@ -205,6 +229,7 @@ export function initCollection(root, { looks, store, bag, wear }) {
     resetAdd();
     describePiece();
     piece.classList.remove('is-shoe');
+    $('turn-hint-piece').textContent = 'Geser bajunya untuk melihat sampai belakang.';
     if (rail && current.part) rail.dress(current.key, clothSrc(current.id, 0));
     $('piece-name').textContent = current.name;
     $('piece-material').textContent = current.material;
@@ -227,13 +252,15 @@ export function initCollection(root, { looks, store, bag, wear }) {
     ], { duration: 1500, easing: 'ease-in-out' });
   }
   $('close').addEventListener('click', () => piece.close());
-  piece.addEventListener('close', () => { if (in3d()) rail.closePiece(); (opener ?? pegs[active]?.firstChild)?.focus({ preventScroll: true }); });
+  piece.addEventListener('close', () => { if (piece.open) return; if (in3d()) rail.closePiece(); dropShoe(); (opener ?? pegs[active]?.firstChild)?.focus({ preventScroll: true }); });
   let grab = null;
-  $('hang').addEventListener('pointerdown', e => { if (in3d()) { grab = e.clientX; $('hang').setPointerCapture(e.pointerId); } });
+  $('hang').addEventListener('pointerdown', e => { if (in3d() || shoe) { grab = e.clientX; $('hang').setPointerCapture(e.pointerId); } });
   ['pointerup', 'pointercancel'].forEach(t => $('hang').addEventListener(t, () => { grab = null; }));
   piece.addEventListener('pointermove', e => {
+    if (shoe && grab !== null) { shoe.turnBy((e.clientX - grab) * 0.005); grab = e.clientX; return; }
     if (in3d() && grab !== null) { rail.turnBy((e.clientX - grab) * 0.008); grab = e.clientX; return; }
     if (e.pointerType !== 'mouse') return;
+    if (shoe) return shoe.aim((e.clientX / innerWidth - 0.35) * 0.7, (e.clientY / innerHeight - 0.5) * 0.3);
     if (in3d()) return rail.aim((e.clientX / innerWidth - 0.35) * 0.7, (e.clientY / innerHeight - 0.5) * 0.12);
     $('hang').style.setProperty('--ry', ((e.clientX / innerWidth - 0.35) * 26).toFixed(1));
     $('hang').style.setProperty('--rx', ((0.5 - e.clientY / innerHeight) * 8).toFixed(1));

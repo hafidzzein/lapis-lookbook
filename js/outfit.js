@@ -92,6 +92,7 @@ export function describeOutfit(lookId, size) {
 const tail = tone => (tone ? '-2' : '');
 export const productSrc = (part, id, tone) => part === 'celana' ? `assets/img/celana/${id}-h${tail(tone)}.webp` : `assets/img/sepatu/${id}${tail(tone)}.webp`;
 export const clothSrc = (id, tone) => ({ photo: `assets/img/celana/${id}-f${tail(tone)}.webp`, back: `assets/img/celana/${id}-b${tail(tone)}.webp`, mesh: `assets/img/celana/${id}-l.bin` });
+export const shoe3dSrc = (id, tone) => ({ photo: `assets/img/sepatu/${id}${tail(tone)}-3d.webp`, depth: `assets/img/sepatu/${id}-z.png` });
 // Di tas: "celana/cargo" atau "celana/cargo~1" untuk warna kedua
 export function describePart(key) {
   const [, part, id, second] = /^(celana|sepatu)\/(\w+)(~1)?$/.exec(key) ?? [];

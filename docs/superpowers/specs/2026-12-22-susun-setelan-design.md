@@ -67,3 +67,4 @@ Semua kombinasi bisa dipilih di kedua model tanpa lapisan bolong atau bergeser, 
 - Pose santai: orang Lookbook memakai foto baru (`tools/pose.py`), tidak lagi 3D; kedua model Susun difoto ulang dengan pose santai.
 - Koleksi memuat 4 celana di rak (kain dari `tools/pants_cloth.py`, bentuk 3D dari `tools/blender_pants.py`) dan 4 sepatu di papan (`tools/shoes.py`), dua warna, dengan tombol "Coba di Susun Setelan".
 - Foto tegak model laki-laki (`assets/raw/tegak`) tetap disimpan karena menjadi sumber kain celana di rak.
+- Sepatu di detail Koleksi bisa diputar kira-kira 25 derajat ke kiri dan 20 derajat ke kanan: fotonya diberi kedalaman (`tools/shoe_depth.py`, `js/shoe3d.js`). Model 3D penuh dari AI dicoba lewat Higgsfield, tetapi ditolak karena akunnya masih masa percobaan.
