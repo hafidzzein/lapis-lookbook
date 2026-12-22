@@ -1,6 +1,6 @@
 # Susun Setelan Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking.
 
 **Goal:** Pengunjung menyusun satu setel (atasan, celana, sepatu) di model perempuan atau laki-laki, lalu memasukkannya ke tas.
 
@@ -78,7 +78,7 @@ Sumber celana dan sepatu: `jeans-sneakers` = jeans + lowsneaker, `cargo-runner` 
 
 - [x] **Step 7: Jalankan** `python tools/check_layers.py`. Harus lulus untuk 160 kombinasi. Kalau ada potongan yang tetap jelek karena fotonya, laporkan ke pemilik; jangan membuat foto baru sendiri.
 
-- [ ] **Step 8: Commit** `Lapisan baju, celana, dan sepatu untuk Susun Setelan`.
+- [x] **Step 8: Commit** `Lapisan baju, celana, dan sepatu untuk Susun Setelan`.
 
 ### Task 2: Warna kedua
 
@@ -106,10 +106,10 @@ Sumber celana dan sepatu: `jeans-sneakers` = jeans + lowsneaker, `cargo-runner` 
 | gum | Cream `#E6DFD0` | Navy `#2B3550` |
 | hightop | White `#EFEEE8` | Red `#A32A2C` |
 
-- [ ] **Step 1: Perluas `check_layers.py --second`:** 26 berkas `-2` ada, alpha sama dengan pasangannya, dan di area yang diwarnai median warnanya berjarak paling banyak 12 (Delta E, Lab) dari tabel. Jalankan; harus gagal.
-- [ ] **Step 2: Tulis `tools/outfit_colors.py`** dengan cara `paint` dari `tools/recolor.py` (lipatan kain dipertahankan). Yang tidak boleh berubah: kulit, rambut, tali celana, garis abu track jacket, lengan krem dan garis saku varsity, tali sepatu, dan sol gum. Samakan juga jeans warna pertama ke Indigo.
-- [ ] **Step 3: Jalankan** `python tools/check_layers.py --second`, harus lulus. Lihat lembar kontaknya; bayangan tidak boleh menjadi hitam rata dan putih tidak boleh terlihat kotor.
-- [ ] **Step 4: Commit** `Warna kedua untuk Susun Setelan`.
+- [x] **Step 1: Perluas `check_layers.py --second`:** 26 berkas `-2` ada, alpha sama dengan pasangannya, dan di area yang diwarnai median warnanya berjarak paling banyak 12 (Delta E, Lab) dari tabel. Jalankan; harus gagal.
+- [x] **Step 2: Tulis `tools/outfit_colors.py`** dengan cara `paint` dari `tools/recolor.py` (lipatan kain dipertahankan). Yang tidak boleh berubah: kulit, rambut, tali celana, garis abu track jacket, lengan krem dan garis saku varsity, tali sepatu, dan sol gum. Samakan juga jeans warna pertama ke Indigo.
+- [x] **Step 3: Jalankan** `python tools/check_layers.py --second`, harus lulus. Lihat lembar kontaknya; bayangan tidak boleh menjadi hitam rata dan putih tidak boleh terlihat kotor.
+- [x] **Step 4: Commit** `Warna kedua untuk Susun Setelan`.
 
 ### Task 3: Data dan logika setel
 
@@ -143,7 +143,7 @@ Paduan, berurutan (angka = urutan warna; yang pertama adalah setelan awal):
 
 Ukuran awal: M, 30, 40.
 
-- [ ] **Step 1: Tulis tes yang gagal** di `tests/outfit.test.js`:
+- [x] **Step 1: Tulis tes yang gagal** di `tests/outfit.test.js`:
 
 ```js
 const start = { model: 'wanita', picks: {
@@ -195,10 +195,10 @@ test('semua lapisan ada dan paling besar 150 KB', () => {
 });
 ```
 
-- [ ] **Step 2: Jalankan** `node --test tests/outfit.test.js`. Harus gagal karena modulnya belum ada.
-- [ ] **Step 3: Tulis `js/outfit.js`** sesuai Interfaces. Tanpa DOM. `suggest()` maju satu paduan dari yang terakhir disarankan.
-- [ ] **Step 4: Jalankan** `node --test`. Semua tes lulus, termasuk yang lama.
-- [ ] **Step 5: Commit** `Data dan logika Susun Setelan`.
+- [x] **Step 2: Jalankan** `node --test tests/outfit.test.js`. Harus gagal karena modulnya belum ada.
+- [x] **Step 3: Tulis `js/outfit.js`** sesuai Interfaces. Tanpa DOM. `suggest()` maju satu paduan dari yang terakhir disarankan.
+- [x] **Step 4: Jalankan** `node --test`. Semua tes lulus, termasuk yang lama.
+- [x] **Step 5: Commit** `Data dan logika Susun Setelan`.
 
 ### Task 4: Bagian Susun Setelan
 
@@ -211,26 +211,26 @@ test('semua lapisan ada dan paling besar 150 KB', () => {
 - Consumes: semua ekspor `js/outfit.js`; `loadImage(src)` dari `js/assets3d.js`; `flyToBag(src, from, scope, count)` dari `js/bag-ui.js`; `bag.add(lookId, size)`.
 - Produces: `initBuilder(root, { bag })` dan `createSwap(load, show, fail)`. `createSwap` mengembalikan `request(state) -> Promise<void>`; `show(state)` dipanggil hanya untuk permintaan terakhir setelah ketiga gambarnya siap, `fail(lastShown)` hanya kalau permintaan terakhir gagal. Taruh `createSwap` di `js/outfit.js` supaya bisa dites tanpa browser.
 
-- [ ] **Step 1: Tulis tes yang gagal** untuk `createSwap` dengan `load` tiruan yang selesai saat diperintah:
+- [x] **Step 1: Tulis tes yang gagal** untuk `createSwap` dengan `load` tiruan yang selesai saat diperintah:
   - `permintaan lama tidak menimpa yang baru`: minta A lalu B, selesaikan B lalu A; `show` terpanggil sekali, dengan B.
   - `gagal memuat mengembalikan pilihan terakhir`: A tampil, B gagal; `fail` menerima A dan `show` tidak menerima B.
   - `gagal yang sudah basi diabaikan`: minta A lalu B, A gagal, B selesai; `fail` tidak terpanggil.
-- [ ] **Step 2: Jalankan** `node --test tests/builder.test.js`, harus gagal. Tulis `createSwap`, jalankan lagi, harus lulus.
-- [ ] **Step 3: Tulis HTML dan `js/builder.js`.**
+- [x] **Step 2: Jalankan** `node --test tests/builder.test.js`, harus gagal. Tulis `createSwap`, jalankan lagi, harus lulus.
+- [x] **Step 3: Tulis HTML dan `js/builder.js`.**
   - Judul `Susun setelanmu`. Pilihan model berupa radio. Tiap bagian: tombol panah kiri dan kanan (`aria-label` misalnya `Celana berikutnya`), nama barang dengan `aria-live="polite"`, bahan, dan dua warna.
   - Ukuran memakai gaya `.size` yang ada; ukuran sepatu boleh turun ke baris kedua.
   - Tombol `Pilihkan setelan` dan `Masukkan setel ke tas`. Sesudah masuk, teksnya `Sudah masuk tas` selama 2,2 detik seperti di Lookbook.
   - Pesan gagal: `Gambarnya gagal dimuat. Coba pilih lagi.` Pilihan dikembalikan ke yang sedang tampil.
   - Orang: tiga `<img>` bertumpuk dengan urutan sepatu, celana, atasan; `alt` hanya pada pembungkusnya (`role="img"`, menyebut model dan ketiga barang).
-  - Gambar pertama dimuat lewat `IntersectionObserver` saat bagian ini berjarak 600 px dari layar.
+  - Gambar pertama dimuat lewat `IntersectionObserver` begitu bagian ini mulai terlihat (letaknya tepat di bawah layar pertama).
   - Untuk animasi masuk tas, gabungkan tiga lapisan ke kanvas 360x640 dan kirim `toDataURL()` ke `flyToBag`.
-- [ ] **Step 4: Tulis gayanya.** Laptop: orang di kiri dan panel di kanan. Di bawah 900 px: orang di atas, pilihan di bawah. Warna mengikuti `--bg`, `--ink`, `--panel` yang ada. Empat tautan menu harus muat di lebar 360 px. Target sentuh minimal 44 px.
-- [ ] **Step 5: Periksa di browser bawaan** (server di `.claude/launch.json`), pada 1366x768 dan 375x812:
+- [x] **Step 4: Tulis gayanya.** Laptop: orang di kiri dan panel di kanan. Di bawah 900 px: orang di atas, pilihan di bawah. Warna mengikuti `--bg`, `--ink`, `--panel` yang ada. Empat tautan menu harus muat di lebar 360 px. Target sentuh minimal 44 px.
+- [x] **Step 5: Periksa di browser bawaan** (server di `.claude/launch.json`), pada 1366x768 dan 375x812:
   - tidak ada galat di konsol dan tidak ada geser ke samping;
   - tidak ada berkas `assets/img/susun/` yang diminta sebelum bagian ini didekati, lalu hanya yang dipilih;
   - ganti model mempertahankan pilihan; semua kontrol bisa dipakai dengan papan ketik;
   - Lookbook, Lapisan, dan Koleksi tetap berjalan seperti sebelumnya.
-- [ ] **Step 6: Jalankan** `node --test`, lalu commit `Bagian Susun Setelan di halaman utama`.
+- [x] **Step 6: Jalankan** `node --test`, lalu commit `Bagian Susun Setelan di halaman utama`.
 
 ### Task 5: Setel di halaman Tas
 
@@ -242,7 +242,7 @@ test('semua lapisan ada dan paling besar 150 KB', () => {
 - Consumes: `decode`, `layerSrc`, `PARTS`.
 - Produces: `describeOutfit(lookId, size) -> { name, items: [{ name, color, size }], layers: [string, string, string] } | null` di `js/outfit.js`; `layers` berurutan sepatu, celana, atasan.
 
-- [ ] **Step 1: Tulis tes yang gagal:**
+- [x] **Step 1: Tulis tes yang gagal:**
 
 ```js
 test('isi setel untuk halaman Tas', () => {
@@ -257,7 +257,7 @@ test('isi setel untuk halaman Tas', () => {
 });
 ```
 
-- [ ] **Step 2: Jalankan** `node --test tests/outfit.test.js`, harus gagal. Tulis `describeOutfit`, jalankan lagi, harus lulus.
-- [ ] **Step 3: Sambungkan ke `js/bag-page.js`.** Satu setel menjadi satu baris: gambar kecil dari tiga lapisan, dan daftar tiga barang seperti `Cargo Pants, Olive, ukuran 32`. Label tombol memakai `ukuran L, 32, 43`. Satu setel dihitung satu barang. Look dan baju lama tetap lewat `describe` yang ada; kode rusak dilewati.
-- [ ] **Step 4: Periksa di browser bawaan**, laptop dan HP. Isi tas dengan satu look lama, satu baju, dua setel yang sama, satu setel beda ukuran, dan satu kode rusak. Harus muncul empat baris dan total 5 barang. Tambah, kurangi, dan hapus harus bekerja.
-- [ ] **Step 5: Pemeriksaan akhir.** `node --test`, `check_layers.py`, dan `check_layers.py --second` bisa dijalankan bersamaan; semuanya harus lulus. Lalu commit `Setel tampil di halaman Tas`.
+- [x] **Step 2: Jalankan** `node --test tests/outfit.test.js`, harus gagal. Tulis `describeOutfit`, jalankan lagi, harus lulus.
+- [x] **Step 3: Sambungkan ke `js/bag-page.js`.** Satu setel menjadi satu baris: gambar kecil dari tiga lapisan, dan daftar tiga barang seperti `Cargo Pants, Olive, ukuran 32`. Label tombol memakai `ukuran L, 32, 43`. Satu setel dihitung satu barang. Look dan baju lama tetap lewat `describe` yang ada; kode rusak dilewati.
+- [x] **Step 4: Periksa di browser bawaan**, laptop dan HP. Isi tas dengan satu look lama, satu baju, dua setel yang sama, satu setel beda ukuran, dan satu kode rusak. Harus muncul empat baris dan total 5 barang. Tambah, kurangi, dan hapus harus bekerja.
+- [x] **Step 5: Pemeriksaan akhir.** `node --test`, `check_layers.py`, dan `check_layers.py --second` bisa dijalankan bersamaan; semuanya harus lulus. Lalu commit `Setel tampil di halaman Tas`.

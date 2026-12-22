@@ -1,6 +1,7 @@
 import { LOOKS } from './data.js';
 import { createStore, createBag } from './state.js';
 import { initStage } from './stage.js';
+import { initBuilder } from './builder.js';
 import { initLayers } from './layers.js';
 import { initJumps } from './jump.js';
 import { initCollection } from './collection.js';
@@ -15,6 +16,7 @@ initJumps();
 showBag(bag.count());
 addEventListener('pageshow', () => showBag(bag.count()));
 initStage(document.getElementById('lookbook'), { looks: LOOKS, store, bag });
+initBuilder(document.getElementById('susun'), { bag });
 initLayers(document.getElementById('lapisan'), { looks: LOOKS, store });
 // Header ikut gelap hanya selama bagian lapisan ada tepat di bawahnya
 const header = document.querySelector('.site-header'), layers = document.getElementById('lapisan');
