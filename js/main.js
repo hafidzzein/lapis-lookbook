@@ -16,7 +16,7 @@ initJumps();
 showBag(bag.count());
 addEventListener('pageshow', () => showBag(bag.count()));
 initStage(document.getElementById('lookbook'), { looks: LOOKS, store, bag });
-initBuilder(document.getElementById('susun'), { bag });
+const builder = initBuilder(document.getElementById('susun'), { bag });
 initLayers(document.getElementById('lapisan'), { looks: LOOKS, store });
 // Header ikut gelap hanya selama bagian lapisan ada tepat di bawahnya
 const header = document.querySelector('.site-header'), layers = document.getElementById('lapisan');
@@ -27,4 +27,4 @@ const tintHeader = () => {
 addEventListener('scroll', tintHeader, { passive: true });
 addEventListener('resize', tintHeader);
 tintHeader();
-initCollection(document.getElementById('koleksi'), { looks: LOOKS, store, bag });
+initCollection(document.getElementById('koleksi'), { looks: LOOKS, store, bag, wear: builder.wear });

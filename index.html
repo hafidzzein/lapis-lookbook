@@ -110,7 +110,8 @@
         <div class="rod" aria-hidden="true"></div>
         <div class="rail-scroll" data-rail><ul class="rail-track" data-track role="toolbar" aria-label="Rak baju, pakai panah kiri dan kanan"></ul></div>
       </div>
-      <p class="rail-info" aria-live="polite"><strong data-item-name></strong><span data-item-text></span></p>
+      <p class="rail-info" data-info aria-live="polite"><strong data-item-name></strong><span data-item-text></span></p>
+      <ul class="shelf" data-shelf aria-label="Sepatu"></ul>
       <dialog class="piece" data-piece aria-labelledby="nama-baju">
         <button type="button" class="piece-close" data-close>Tutup</button>
         <a class="bag piece-bag" href="tas.html" aria-label="Buka tas, isinya 0 barang">
@@ -121,6 +122,7 @@
         <div class="piece-text">
           <h3 id="nama-baju" data-piece-name></h3>
           <p data-piece-material></p>
+          <fieldset data-piece-colors hidden><legend>Warna: <span data-piece-color></span></legend><div class="row" data-piece-tones></div></fieldset>
           <fieldset><legend>Ukuran</legend><div class="row" data-piece-sizes></div></fieldset>
           <button type="button" class="cta" data-piece-add>Masukkan ke tas</button>
           <p class="turn-hint">Geser bajunya untuk melihat sampai belakang.</p>

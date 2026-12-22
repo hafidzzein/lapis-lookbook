@@ -46,9 +46,8 @@ Lulus: jeans dan sneakers baru jatuh tepat di badan dasar (geser 0,2 piksel) dan
 Selesai dibuat 22 Desember 2026. Badan dasarnya `wanita dasar` dan `pria dasar`. Per model: 4 foto yang masing-masing memuat satu celana dan satu sepatu baru (kemeja dimasukkan, supaya pinggangnya kelihatan), dan 5 foto atasan baru. Total sekitar 18 foto untuk dua model, termasuk foto uji coba. Warna kedua dibuat dengan alat, tanpa foto tambahan.
 
 ## Bukan bagian dari ini
-- Lookbook, Lapisan, dan Koleksi tidak diubah.
+- Lapisan tidak diubah.
 - Tidak ada harga atau pembayaran.
-- Gaya/pose orang di Lookbook adalah pekerjaan terpisah.
 
 ## Pendekatan yang dipertimbangkan
 | Cara | Untung rugi |
@@ -63,3 +62,8 @@ Selesai dibuat 22 Desember 2026. Badan dasarnya `wanita dasar` dan `pria dasar`.
 
 ## Selesai kalau
 Semua kombinasi bisa dipilih di kedua model tanpa lapisan bolong atau bergeser, masuk ke Tas dengan benar, lulus `node --test`, dan lancar di browser ukuran laptop dan HP.
+
+## Tambahan sesudahnya (22 Desember 2026, permintaan pemilik)
+- Pose santai: orang Lookbook memakai foto baru (`tools/pose.py`), tidak lagi 3D; kedua model Susun difoto ulang dengan pose santai.
+- Koleksi memuat 4 celana di rak (kain dari `tools/pants_cloth.py`, bentuk 3D dari `tools/blender_pants.py`) dan 4 sepatu di papan (`tools/shoes.py`), dua warna, dengan tombol "Coba di Susun Setelan".
+- Foto tegak model laki-laki (`assets/raw/tegak`) tetap disimpan karena menjadi sumber kain celana di rak.

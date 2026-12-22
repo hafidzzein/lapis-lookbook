@@ -24,6 +24,8 @@ export async function createRail(host, { items, onMove }) {
   const steel = new T.MeshStandardMaterial({ color: 0x77736f, roughness: 0.4, metalness: 0.3 });
   const tube = (pts, r, n) => new T.TubeGeometry(new T.CatmullRomCurve3(pts.map(p => new T.Vector3(...p))), n, r, 10);
   const barGeo = tube([[-190, -52, 0], [-110, -4, 0], [-40, 38, 0], [0, 48, 0], [40, 38, 0], [110, -4, 0], [190, -52, 0]], 11, 40);
+  // celana dijepit dua penjepit di palang lurus
+  const rodGeo = tube([[-215, 40, 0], [0, 40, 0], [215, 40, 0]], 6, 4), clipGeo = new T.BoxGeometry(28, 84, 54);
   const hookGeo = tube([[0, 50, 0], [0, 96, 0], [10, 112, 0], [26, 128, 0], [24, 156, 0], [0, 168, 0], [-23, 156, 0], [-26, 140, 0]], 3.6, 40);
 
   function build(item, photo, back, mesh) {
@@ -40,7 +42,11 @@ export async function createRail(host, { items, onMove }) {
     shade.geometry.translate(BOX.w / 2 - BOX.cx, mesh.top - BOX.h / 2, 0);
     shade.renderOrder = -1;
     const turn = new T.Group(), swing = new T.Group();
-    turn.add(cloth, new T.Mesh(barGeo, wood), new T.Mesh(hookGeo, steel));
+    turn.add(cloth, new T.Mesh(hookGeo, steel));
+    if (item.clips) {
+      turn.add(new T.Mesh(rodGeo, steel));
+      [-150, 150].forEach(x => { const c = new T.Mesh(clipGeo, wood); c.position.set(x, 2, 0); turn.add(c); });
+    } else turn.add(new T.Mesh(barGeo, wood));
     turn.position.y = -150;                      // titik ayun ada di pengait
     swing.add(turn);
     const root = new T.Group();
@@ -71,11 +77,12 @@ export async function createRail(host, { items, onMove }) {
   async function sharpen(p) {
     if (p.sharp) return;
     p.sharp = true;
+    const src = p.item.photo;
     try {
       const big = await Promise.all([loadCloth(p.item.photo), loadCloth(p.item.back)]);
-      if (dead) return;
+      if (dead || src !== p.item.photo) return;
       p.textures.forEach((t, i) => { t.dispose(); t.image = big[i]; t.needsUpdate = true; });
-    } catch { p.sharp = false; }
+    } catch { if (src === p.item.photo) p.sharp = false; }
   }
 
   function resize() {
@@ -192,6 +199,14 @@ export async function createRail(host, { items, onMove }) {
       });
     },
     aim(yaw, up = 0) { busy = performance.now() + 400; look = yaw; tilt = up; },
+    // warna lain untuk satu barang: bentuknya tetap, kainnya diganti
+    dress(key, { photo, back }) {
+      const p = parts.get(key);
+      if (!p || p.item.photo === photo) return;
+      Object.assign(p.item, { photo, back });
+      p.sharp = false;
+      sharpen(p);
+    },
     turnBy(d) { spin += d; if (solo) solo.vlow -= d * 2; },
     openPiece(key, target) {
       solo = parts.get(key);

@@ -88,6 +88,17 @@ export function describeOutfit(lookId, size) {
   return { name: `Setel ${items[0].name}`, items, layers: layersOf(state) };
 }
 
+// Celana dan sepatu satuan di Koleksi. Gambarnya dibuat oleh tools/pants_cloth.py, blender_pants.py, dan shoes.py
+const tail = tone => (tone ? '-2' : '');
+export const productSrc = (part, id, tone) => part === 'celana' ? `assets/img/celana/${id}-h${tail(tone)}.webp` : `assets/img/sepatu/${id}${tail(tone)}.webp`;
+export const clothSrc = (id, tone) => ({ photo: `assets/img/celana/${id}-f${tail(tone)}.webp`, back: `assets/img/celana/${id}-b${tail(tone)}.webp`, mesh: `assets/img/celana/${id}-l.bin` });
+// Di tas: "celana/cargo" atau "celana/cargo~1" untuk warna kedua
+export function describePart(key) {
+  const [, part, id, second] = /^(celana|sepatu)\/(\w+)(~1)?$/.exec(key) ?? [];
+  const it = part && find(part, id), tone = second ? 1 : 0;
+  return it ? { part, id, tone, name: it.name, text: `${it.material}, warna ${it.colors[tone].name}`, image: productSrc(part, id, tone) } : null;
+}
+
 // Hanya permintaan terakhir yang ditampilkan; kalau gagal, kembali ke yang sedang tampil
 export function createSwap(load, show, fail) {
   let latest = 0, shown = null;

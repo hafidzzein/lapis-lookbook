@@ -119,4 +119,14 @@ export function initBuilder(root, { bag }) {
     near = true;
     refresh();
   }, { rootMargin: '-1px' }).observe(root);
+
+  return {
+    // dari Koleksi: kenakan satu barang tanpa mengubah yang lain
+    wear(part, id, tone) {
+      const state = outfit.get();
+      Object.assign(state.picks[part], { id, tone });
+      outfit.set(state);
+      refresh();
+    },
+  };
 }

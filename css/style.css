@@ -184,6 +184,17 @@ input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 4
 .rail-info { display: grid; justify-items: center; padding: 0 var(--pad); text-align: center; min-height: 4.2em; }
 .rail-info strong { font: 600 clamp(1.4rem, 2.4vw, 2rem)/1.2 var(--display); }
 
+/* Papan sepatu di bawah rak */
+.rail[hidden], .rail-info[hidden], .shelf[hidden], [data-piece-colors][hidden] { display: none; }
+.shelf { display: grid; grid-template-columns: repeat(4, 1fr); padding: 0 var(--pad); margin-top: 28px; }
+.is-shoes .shelf { margin-top: 0; }
+.shelf button { display: grid; width: 100%; text-align: left; justify-items: start; }
+.shelf img { width: 92%; height: auto; justify-self: center; margin-bottom: -3.2%; position: relative; z-index: 1; transition: transform .45s var(--ease); }
+.shelf button:hover img { transform: translateY(-10px) rotate(-2deg); }
+.board { width: 100%; height: 16px; margin-bottom: 16px; background: linear-gradient(#d9b588, #b98a57 30%, #94673a); box-shadow: 0 14px 18px -6px rgb(40 25 10 / .35); }
+.shelf strong { font: 600 1.15rem/1.3 var(--display); padding: 0 12px; }
+.shelf span:last-child { padding: 0 12px; font-size: .92rem; }
+
 /* Detail satu baju */
 .piece { width: 100%; max-width: none; height: 100dvh; max-height: none; margin: 0; padding: 0; border: 0; background: var(--wall); color: var(--ink); overflow: auto; }
 .piece[open] { display: grid; grid-template-columns: 1.3fr 1fr; align-items: center; animation: piece-in .3s ease; }
@@ -196,6 +207,11 @@ input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 4
 .piece-hang .swing { transform-origin: 50% 0; transform: none; }
 .piece-hang .turn { padding-top: 24%; transform: rotateX(calc(var(--rx, 0) * 1deg)) rotateY(calc(var(--ry, 0) * 1deg)); transition: transform .3s ease-out; }
 .piece-hang .hook { top: 30px; }
+.piece-text .row { flex-wrap: wrap; }
+.is-shoe .piece-hang { align-self: center; width: min(50vw, 760px); }
+.is-shoe .piece-hang::before, .collection .piece.is-shoe .turn-hint { display: none; }
+.shoe-view { transform: rotateX(calc(var(--rx, 0) * 1deg)) rotateY(calc(var(--ry, 0) * 1deg)); transition: transform .3s ease-out; filter: drop-shadow(0 26px 22px rgb(40 25 10 / .28)); }
+.collection.has-cloth .is-shoe .figure { visibility: visible; }
 .piece-text { display: grid; justify-items: start; gap: 22px; padding: 88px var(--pad) 40px 0; }
 .piece-text h3 { font-size: clamp(2rem, 4vw, 3.6rem); }
 .piece-text legend { margin-bottom: 8px; padding: 0; font-weight: 600; }
@@ -230,6 +246,8 @@ footer { display: flex; flex-wrap: wrap; justify-content: space-between; align-i
 @media (max-width: 900px) {
   .rail { --open: 250px; }
   .rail-track { height: 580px; }
+  .shelf { grid-template-columns: 1fr 1fr; row-gap: 32px; }
+  .is-shoe .piece-hang { width: min(88vw, 480px); padding-top: 72px; }
   .turn { padding-top: 74px; }
   .piece[open] { grid-template-columns: 1fr; align-items: start; }
   .piece-hang { width: min(66vw, 42svh); }

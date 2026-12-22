@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { statSync } from 'node:fs';
-import { MODELS, PARTS, PAIRINGS, SIZES, createOutfit, decode, describeOutfit, encode, layerSrc } from '../js/outfit.js';
+import { MODELS, PARTS, PAIRINGS, SIZES, clothSrc, createOutfit, decode, describeOutfit, describePart, encode, layerSrc, productSrc } from '../js/outfit.js';
 import { createBag } from '../js/state.js';
 
 const start = { model: 'wanita', picks: {
@@ -74,4 +74,16 @@ test('isi setel untuk halaman Tas', () => {
     { name: 'Chunky Runner', color: 'Light Grey', size: '43' }]);
   assert.deepEqual(d.layers, ['runner', 'cargo', 'hoodie-2'].map(f => `assets/img/susun/pria-${f}.webp`));
   assert.equal(describeOutfit('senja', 'M'), null);
+});
+test('celana dan sepatu satuan untuk Koleksi dan Tas', () => {
+  assert.deepEqual(describePart('celana/cargo~1'), { part: 'celana', id: 'cargo', tone: 1, name: 'Cargo Pants', text: 'Kanvas katun, saku samping, warna Sand', image: 'assets/img/celana/cargo-h-2.webp' });
+  assert.equal(describePart('sepatu/gum').image, 'assets/img/sepatu/gum.webp');
+  for (const id of ['senja/luar', 'atasan/tee', 'celana/gum', 'celana/cargo~2', 'celana/cargo~1x', 'sepatu']) assert.equal(describePart(id), null, id);
+});
+test('berkas celana dan sepatu untuk Koleksi ada', () => {
+  const has = f => assert.ok(statSync(new URL(`../${f}`, import.meta.url)).size <= 150_000, f);
+  for (const tone of [0, 1]) {
+    for (const p of PARTS.celana) { has(productSrc('celana', p.id, tone)); Object.values(clothSrc(p.id, tone)).forEach(has); }
+    for (const p of PARTS.sepatu) has(productSrc('sepatu', p.id, tone));
+  }
 });

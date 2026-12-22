@@ -1,6 +1,6 @@
 import { LOOKS, dress } from './data.js';
 import { createBag } from './state.js';
-import { describeOutfit } from './outfit.js';
+import { describeOutfit, describePart } from './outfit.js';
 
 const LAYER = ['kemeja', 'tengah', 'luar'];
 const safeStorage = () => { try { return window.localStorage; } catch { return null; } };
@@ -11,6 +11,8 @@ const list = $('lines');
 // "susun:..." = satu setel dari Susun Setelan, "senja" = satu look lengkap, "senja~1" = look yang sama dengan warna kedua, "senja/luar" = satu baju
 function describe(id, size) {
   if (id.startsWith('susun:')) return describeOutfit(id, size);
+  const single = describePart(id);
+  if (single) return single;
   const [who, layer] = id.split('/'), [lookId, tone = 0] = who.split('~');
   const base = LOOKS.find(l => l.id === lookId);
   if (!base?.colors[tone]) return null;
