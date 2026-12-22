@@ -196,7 +196,7 @@ input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 4
 .shelf span:last-child { padding: 0 12px; font-size: .92rem; }
 
 /* Detail satu baju */
-.piece { width: 100%; max-width: none; height: 100dvh; max-height: none; margin: 0; padding: 0; border: 0; background: var(--wall); color: var(--ink); overflow: auto; }
+.piece { width: 100%; max-width: none; height: 100dvh; max-height: none; margin: 0; padding: 0; border: 0; background: var(--wall); color: var(--ink); overflow: hidden auto; }
 .piece[open] { display: grid; grid-template-columns: 1.3fr 1fr; align-items: center; animation: piece-in .3s ease; }
 @keyframes piece-in { from { background: transparent; } }
 .piece-close { position: absolute; z-index: 3; top: 20px; right: var(--pad); min-height: 44px; padding: 0 18px; border: 1px solid var(--line); font-weight: 600; }
