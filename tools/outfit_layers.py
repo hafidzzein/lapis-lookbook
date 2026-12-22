@@ -14,10 +14,12 @@ SETS = {'jeans': 'lowsneaker', 'cargo': 'runner', 'trackpants': 'gum', 'sweatpan
 FILES = {'jeans': 'jeans-sneakers', 'cargo': 'cargo-runner', 'trackpants': 'trackpants-gum', 'sweatpants': 'sweatpants-hightop'}
 S = 1512 / 900                                  # semua angka di bawah memakai ukuran 900x1600
 WAIST = {'pria': (740, 754), 'wanita': (668, 684)}         # garis pinggang di samping dan di tengah
-# ujung celana: titik tertinggi (di atas lidah sepatu) dan terendah
-HEM = {'pria': {'jeans': (1420, 1427), 'cargo': (1412, 1419), 'trackpants': (1416, 1424), 'sweatpants': (1374, 1394)},
-       'wanita': {'jeans': (1414, 1423), 'cargo': (1416, 1425), 'trackpants': (1416, 1427), 'sweatpants': (1368, 1410)}}
-HEM_TO = 1431                                   # titik tertinggi ujung celana sesudah disamakan
+CX = {'pria': 450, 'wanita': 440}               # sumbu pinggul
+# ujung celana kaki kiri dan kanan: titik tertinggi (di atas lidah sepatu) dan terendah
+HEM = {'pria': {'jeans': ((1422, 1433), (1422, 1433)), 'cargo': ((1415, 1426), (1420, 1431)), 'trackpants': ((1418, 1429), (1421, 1431)), 'sweatpants': ((1376, 1402), (1374, 1407))},
+       'wanita': {'jeans': ((1410, 1423), (1417, 1431)), 'cargo': ((1410, 1421), (1420, 1434)), 'trackpants': ((1406, 1419), (1412, 1427)), 'sweatpants': ((1366, 1411), (1371, 1417))}}
+HEM_TO = (1433, 1437)                           # titik tertinggi ujung celana sesudah disamakan, kiri dan kanan
+SPLIT = 485                                     # batas kaki kiri dan kanan
 STRETCH_FROM = 960
 px = lambda v: int(round(v * S))
 
@@ -51,23 +53,27 @@ def pants_and_shoes(model, name):
     h, w = alpha.shape
     yy, xx = np.mgrid[:h, :w] / S
     side, mid = WAIST[model]
-    hi, lo = HEM[model][name]
+    left, right = HEM[model][name]
+    cx = CX[model]
+    leg = xx < SPLIT
+    hi, lo, to = (np.where(leg, a, b).astype(np.float32) for a, b in (*zip(left, right), HEM_TO))
+    first, last = px(min(left[0], right[0]) - 40), px(max(left[1], right[1]) + 45)
     # sepatu putih memantulkan hijau: bagian dalamnya dibuat padat lagi
     foot = cv2.morphologyEx(((alpha > 60) & (yy > hi - 60)).astype(np.uint8), cv2.MORPH_CLOSE, np.ones((21, 21)))
     outside = biggest(foot == 0)
     alpha = np.where(cv2.erode((~outside).astype(np.uint8), np.ones((9, 9)), borderValue=1) * (yy > hi - 40) > 0, 255, alpha)
     body = alpha > 128
-    line = mid - (mid - side) * np.clip(np.abs(xx - 450) / 125, 0, 1) ** 2      # pinggang melengkung
-    seeds = np.where((yy > line) & (np.abs(xx - 450) < 150), 3, 2).astype(np.uint8)
-    seeds[(yy > line + 12) & (np.abs(xx - 450) < 122)] = 1
-    seeds[(yy < line - 14) | ((np.abs(xx - 450) > 175) & (yy < 970))] = 0
+    line = mid - (mid - side) * np.clip(np.abs(xx - cx) / 125, 0, 1) ** 2      # pinggang melengkung
+    seeds = np.where((yy > line) & (np.abs(xx - cx) < 150), 3, 2).astype(np.uint8)
+    seeds[(yy > line + 12) & (np.abs(xx - cx) < 122)] = 1
+    seeds[(yy < line - 14) | ((np.abs(xx - cx) > 175) & (yy < 970))] = 0
     seeds[~body] = 0
     pants = body & (yy > 990) & (yy < hi - 40)
     a, b = px(side - 40), px(1000)
     seeds[(yy > 985) & body] = 1
     pants[a:b] = split(rgb, seeds, a, b)
     # ujung celana dan sepatu
-    a, b = px(hi - 40), px(lo + 45)
+    a, b = first, last
     seeds = np.where(yy < (hi + lo) / 2, 3, 2).astype(np.uint8)
     seeds[yy < hi - 6] = 1
     seeds[yy > lo + 5] = 0
@@ -79,7 +85,7 @@ def pants_and_shoes(model, name):
     if name == 'sweatpants':                       # serpihan lidah sepatu yang teduh
         k = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (45, 45))
         pants[a - 60:b] = cv2.morphologyEx(pants[a - 60:b].astype(np.uint8), cv2.MORPH_OPEN, k, borderValue=0) > 0
-        pants[a - 60:a - 20] = (body & (yy < hi))[a - 60:a - 20]
+        pants[a - 60:a - 20] = body[a - 60:a - 20]
     pants = biggest(pants)
     pants = cv2.morphologyEx(pants.astype(np.uint8), cv2.MORPH_CLOSE, np.ones((5, 5)))
     pants = biggest(cv2.morphologyEx(pants, cv2.MORPH_OPEN, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (9, 9))))
@@ -90,10 +96,10 @@ def pants_and_shoes(model, name):
     shoe, shoe_a = rgb.copy(), np.where(keep, alpha, 0)
     for x in np.where(shoes.any(0))[0]:            # bagian atas sepatu diteruskan sedikit ke dalam celana
         t = int(np.argmax(shoes[:, x]))
-        if t > px(lo + 12) or not pants[t - 5, x]: continue
+        if t > px(lo[0, x] + 12) or not pants[t - 5, x]: continue
         shoe[t - px(12):t + 6, x] = rgb[t + 6, x]
         shoe_a[t - px(12):t + 6, x] = 255
-    shoe_a = shoe_a * (yy > HEM_TO - 12)           # lebih atas dari ini selalu tertutup celana
+    shoe_a = shoe_a * (yy > to - 12)           # lebih atas dari ini selalu tertutup celana
     save(f'{model}-{SETS[name]}', np.dstack([shoe, shoe_a]))
 
     # bekas tangan dan manset di sisi celana diisi kain, di dalam garis samping yang diluruskan
@@ -119,10 +125,9 @@ def pants_and_shoes(model, name):
     pic = np.dstack([rgb, al]).astype(np.float32)
     pic[..., :3] *= pic[..., 3:] / 255
     # kaki diregangkan supaya semua celana berakhir di garis yang sama
-    k = (hi - STRETCH_FROM) / (HEM_TO - STRETCH_FROM)
-    ty = np.arange(h, dtype=np.float32) / S
-    sy = np.where(ty > STRETCH_FROM, STRETCH_FROM + (ty - STRETCH_FROM) * k, ty) * S
-    pic = cv2.remap(pic, np.tile(np.arange(w, dtype=np.float32), (h, 1)), np.tile(sy.astype(np.float32)[:, None], (1, w)), cv2.INTER_CUBIC).clip(0, 255)
+    k = (hi - STRETCH_FROM) / (to - STRETCH_FROM)
+    sy = np.where(yy > STRETCH_FROM, STRETCH_FROM + (yy - STRETCH_FROM) * k, yy) * S
+    pic = cv2.remap(pic, np.tile(np.arange(w, dtype=np.float32), (h, 1)), sy.astype(np.float32), cv2.INTER_CUBIC).clip(0, 255)
     pic[..., :3] /= np.maximum(pic[..., 3:] / 255, .004)
     pic[..., 3] *= cv2.resize(under_tops(model), (w, h), interpolation=cv2.INTER_LINEAR)
     save(f'{model}-{name}', pic.clip(0, 255))

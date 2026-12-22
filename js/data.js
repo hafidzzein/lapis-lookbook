@@ -9,7 +9,7 @@ const CUTS = {
   lumut: { pieces: [[139, 839, 711], [147, 837, 714], [108, 923, 727]], cuff: [-315, -835] },
 };
 
-// images = model, fronts/backs = kain depan dan punggung, meshes = bentuk baju dari Blender (lights = versi ringannya), hangs = foto baju di rak, opens = sama tapi bukaannya tembus pandang,
+// pose = orang bergaya santai di Lookbook (tools/pose.py), images = model berdiri tegak, fronts/backs = kain depan dan punggung, meshes = bentuk baju dari Blender (lights = versi ringannya), hangs = foto baju di rak, opens = sama tapi bukaannya tembus pandang,
 // body = kedalaman model (semuanya dibuat oleh tools/).
 // hasPhotos false = pakai ilustrasi SVG dari figure.js.
 export const LOOKS = [
@@ -26,6 +26,7 @@ export const LOOKS = [
     ],
     figure: { neck: 318, skin: '#C99873', hair: '#1E1613', hairStyle: 'bun', pants: '#35332F', shoes: '#17130F', outer: 'coat' },
     hasPhotos: true,
+    pose: 'assets/img/pose/senja.webp',
     images: files('senja', '', 'webp'),
     fronts: files('senja', 'f', 'webp'),
     hangs: files('senja', 'h', 'webp'),
@@ -49,6 +50,7 @@ export const LOOKS = [
     ],
     figure: { neck: 258, skin: '#8A5A3C', hair: '#0E0C0B', hairStyle: 'short', pants: '#2C3238', shoes: '#D9D5CC', outer: 'puffer' },
     hasPhotos: true,
+    pose: 'assets/img/pose/malam.webp',
     images: files('malam', '', 'webp'),
     fronts: files('malam', 'f', 'webp'),
     hangs: files('malam', 'h', 'webp'),
@@ -72,6 +74,7 @@ export const LOOKS = [
     ],
     figure: { neck: 292, skin: '#E0B392', hair: '#2B201A', hairStyle: 'bob', pants: '#2A3340', shoes: '#241A14', outer: 'blazer' },
     hasPhotos: true,
+    pose: 'assets/img/pose/kabut.webp',
     images: files('kabut', '', 'webp'),
     fronts: files('kabut', 'f', 'webp'),
     hangs: files('kabut', 'h', 'webp'),
@@ -95,6 +98,7 @@ export const LOOKS = [
     ],
     figure: { neck: 280, skin: '#B9835C', hair: '#17110E', hairStyle: 'short', pants: '#C7B394', shoes: '#1A110C', outer: 'suede' },
     hasPhotos: true,
+    pose: 'assets/img/pose/tanah.webp',
     images: files('tanah', '', 'webp'),
     fronts: files('tanah', 'f', 'webp'),
     hangs: files('tanah', 'h', 'webp'),
@@ -118,6 +122,7 @@ export const LOOKS = [
     ],
     figure: { neck: 318, skin: '#6F4630', hair: '#120E0C', hairStyle: 'curly', pants: '#D8CCB2', shoes: '#4A3626', outer: 'field' },
     hasPhotos: true,
+    pose: 'assets/img/pose/lumut.webp',
     images: files('lumut', '', 'webp'),
     fronts: files('lumut', 'f', 'webp'),
     hangs: files('lumut', 'h', 'webp'),
@@ -141,7 +146,7 @@ export function dress(look, tone) {
     const items = [...look.items.slice(0, 2), { ...look.items[2], name: c.outer, hex: c.hex }];
     worn.set(key, {
       ...look, tone, items, description: c.description ?? look.description,
-      images: swap(look.images, ''), fronts: swap(look.fronts, 'f'), backs: swap(look.backs, 'b'), hangs: swap(look.hangs, 'h'), opens: swap(look.opens, 'o'),
+      pose: `assets/img/pose/${look.id}-2.webp`, images: swap(look.images, ''), fronts: swap(look.fronts, 'f'), backs: swap(look.backs, 'b'), hangs: swap(look.hangs, 'h'), opens: swap(look.opens, 'o'),
     });
   }
   return worn.get(key);

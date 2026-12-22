@@ -1,6 +1,5 @@
 import { renderFigure } from './figure.js';
-import { createPeople } from './people3d.js';
-import { isLite, loadImage } from './assets3d.js';
+import { loadImage } from './assets3d.js';
 import { dress } from './data.js';
 import { flyToBag } from './bag-ui.js';
 
@@ -15,13 +14,13 @@ export function initStage(root, { looks, store, bag }) {
   const $ = name => panel.querySelector(`[data-${name}]`);
   const half = Math.floor(looks.length / 2);
   const worn = i => dress(looks[i], store.tone(i));
-  let addedTimer, dragged = false, people = null, picked = 0;
+  let addedTimer, dragged = false, picked = 0;
 
   const models = looks.map((look, i) => {
     const b = document.createElement('button');
     b.type = 'button';
     b.className = 'model';
-    b.append(renderFigure(look, 3));
+    b.append(renderFigure(look, 3, { src: look.pose }));
     b.addEventListener('click', () => { if (!dragged) store.set(i); });
     track.append(b);
     return b;
@@ -101,7 +100,7 @@ export function initStage(root, { looks, store, bag }) {
   // Fotonya ditunggu dulu, supaya orang, nama, dan bagian Lapisan berganti bersamaan
   async function pickColor() {
     const active = store.get(), mine = ++picked, radios = [...$('colors').querySelectorAll('input')];
-    const tone = radios.findIndex(r => r.checked), src = dress(looks[active], tone).images[2];
+    const tone = radios.findIndex(r => r.checked), src = dress(looks[active], tone).pose;
     try {
       await loadImage(src);
       if (mine === picked) store.setTone(active, tone);
@@ -112,8 +111,7 @@ export function initStage(root, { looks, store, bag }) {
     }
   }
   store.onTone(i => {
-    models[i].querySelector('img')?.setAttribute('src', worn(i).images[2]);
-    people?.recolor(worn(i)).catch(e => console.warn('Warna di model 3D gagal dimuat.', e));
+    models[i].querySelector('img')?.setAttribute('src', worn(i).pose);
     if (i === store.get()) { hideLens(); describe(i); }
   });
 
@@ -128,7 +126,7 @@ export function initStage(root, { looks, store, bag }) {
     const size = panel.querySelector('[name=size]:checked').value;
     const look = worn(store.get()), tone = store.tone(store.get());
     bag.add(tone ? `${look.id}~${tone}` : look.id, size);
-    flyToBag(look.images[2], models[store.get()].getBoundingClientRect(), null, bag.count);
+    flyToBag(look.pose, models[store.get()].getBoundingClientRect(), null, bag.count);
     $('add').textContent = 'Sudah masuk tas';
     $('status').textContent = `Look ${look.name} warna ${look.colors[tone].name} ukuran ${size} masuk ke tas.`;
     clearTimeout(addedTimer);
@@ -179,7 +177,7 @@ export function initStage(root, { looks, store, bag }) {
     const x = e.clientX - r.left, y = e.clientY - r.top;
     if (x < r.width * 0.2 || x > r.width * 0.8 || y < r.height * 0.18 || y > r.height * 0.97) return hideLens();
     const half = lens.offsetWidth / 2;
-    lens.style.backgroundImage = `url(${look.images[2]})`;
+    lens.style.backgroundImage = `url(${look.pose})`;
     lens.style.backgroundSize = `${r.width * ZOOM}px ${r.height * ZOOM}px`;
     lens.style.backgroundPosition = `${half - x * ZOOM}px ${half - y * ZOOM}px`;
     lens.style.transform = `translate(${e.clientX - t.left - half}px, ${e.clientY - t.top - half}px)`;
@@ -228,15 +226,4 @@ export function initStage(root, { looks, store, bag }) {
   store.subscribe(render);
   placeRing();
   render(store.get());
-
-  // Model hidup menggantikan foto diam begitu siap; kalau gagal, fotonya tetap tampil
-  if (looks.every(l => l.hasPhotos) && !isLite() && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    createPeople(track, { looks, slots: models.map((el, i) => ({ el, look: looks[i] })), onLost: () => root.classList.remove('is-alive') })
-      .then(made => {
-        people = made;
-        root.classList.toggle('is-alive', !isLite());
-        return Promise.all(looks.map((_, i) => made.recolor(worn(i))));      // warna yang dipilih selagi memuat
-      })
-      .catch(e => console.warn('Model 3D tidak tersedia, memakai foto biasa.', e));
-  }
 }

@@ -15,7 +15,7 @@ function describe(id, size) {
   const base = LOOKS.find(l => l.id === lookId);
   if (!base?.colors[tone]) return null;
   const look = dress(base, +tone);
-  if (!layer) return { name: `Look ${look.name} lengkap`, text: look.items.map(i => i.name).join(', '), image: look.images[2] };
+  if (!layer) return { name: `Look ${look.name} lengkap`, text: look.items.map(i => i.name).join(', '), image: look.pose };
   const n = LAYER.indexOf(layer);
   return n < 0 ? null : { name: look.items[n].name, text: look.items[n].material, image: look.hangs[n] };
 }

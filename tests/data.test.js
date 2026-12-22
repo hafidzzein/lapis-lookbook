@@ -19,7 +19,7 @@ test('data lengkap', () => {
   }
 });
 test('semua berkas gambar ada', () => {
-  for (const l of LOOKS.flatMap(l => l.colors.map((_, i) => dress(l, i)))) for (const f of [...l.images, ...l.fronts, ...l.hangs, ...l.backs, l.body, ...l.meshes, ...l.lights, ...l.opens]) assert.ok(existsSync(new URL(`../${f}`, import.meta.url)), f);
+  for (const l of LOOKS.flatMap(l => l.colors.map((_, i) => dress(l, i)))) for (const f of [l.pose, ...l.images, ...l.fronts, ...l.hangs, ...l.backs, l.body, ...l.meshes, ...l.lights, ...l.opens]) assert.ok(existsSync(new URL(`../${f}`, import.meta.url)), f);
 });
 test('kontras teks minimal 4.5', () => {
   for (const { id, theme: t } of LOOKS)
@@ -32,6 +32,8 @@ test('warna kedua hanya mengganti baju luar', () => {
     assert.equal(dress(l, 0), l);
     assert.deepEqual(d.items.slice(0, 2), l.items.slice(0, 2));
     assert.notEqual(d.items[2].name, l.items[2].name);
+    assert.equal(l.pose, `assets/img/pose/${l.id}.webp`);
+    assert.equal(d.pose, `assets/img/pose/${l.id}-2.webp`);
     assert.equal(d.images[2], `assets/img/warna/${l.id}-3.webp`);
     assert.equal(d.items[2].hex, l.colors[1].hex);
   }

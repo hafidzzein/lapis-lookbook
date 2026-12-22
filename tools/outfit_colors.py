@@ -48,8 +48,10 @@ def cloth(model, name, v, alpha):
         rest = np.isin(lb, [k for k in range(1, n) if st[k, 4] > 2500])
         far = lambda mask: cv2.distanceTransform((~mask).astype(np.uint8), cv2.DIST_L2, 5)
         skin = ramp(far(rest) - far(hand > 0), -1, 1)
+        if name == 'hoodie' and model == 'wanita': head *= np.where(yy < 308, 1, np.where(yy > 366, 0, np.maximum(ramp(-L, -23, -15), skin)))      # tudung menutup sebagian rambut
         if name in ('trackjacket', 'varsity'): head *= 1 - ramp(-b, 3, 8)       # kerah biru di sela rambut
         m *= (1 - cv2.GaussianBlur(head, (0, 0), 1)) * (1 - skin)
+        if name == 'tee': m = np.maximum(m, np.maximum(ramp(L, 74, 80) * ramp(-a, -7, -4), ramp(L, 62, 68) * ramp(-b, -15, -12)) * (yy > 440) * (yy < 860))
         if name == 'trackjacket': m *= 1 - ramp(L, 42, 56) * (np.abs(xx - 450) < 205)
         if name == 'varsity': m *= 1 - ramp(L, 34, 52)
     if name == 'trackpants': m *= 1 - ramp(L, 38, 58) * (np.abs(xx - 450) < 70) * (yy < 960)

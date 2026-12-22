@@ -17,6 +17,15 @@ def solid(*layers):
     for a in layers: clear *= 1 - a / 255
     return (1 - clear) * 255
 
+def axes(pants):
+    """Garis tengah tiap kaki, dari paha sampai sepatu; di bawah celana mengikuti arah terakhirnya."""
+    out = []
+    for side in (slice(0, 485), slice(485, 900)):
+        mid = {y: side.start + np.where(pants[y, side] > 128)[0].mean() for y in (1100, 1400)}
+        slope = (mid[1400] - mid[1100]) / 300
+        out.append([(y, int(mid[1100] + (y - 1100) * slope)) for y in range(1000, 1480)])
+    return out
+
 def check(model, sheet):
     bad, im = [], {}
     for n in TOPS + PANTS + SHOES:
@@ -34,13 +43,13 @@ def check(model, sheet):
             if pink: bad.append(f'{p.name}: {pink} piksel pink')
     if len(im) < 13: return bad
     A = {n: v[..., 3].astype(np.float32) for n, v in im.items()}
+    AXES = {p: axes(A[p]) for p in PANTS}
     for t, p, s in itertools.product(TOPS, PANTS, SHOES):
-        row = np.where(A[p][1300] > 128)[0]
-        legs = [int(x.mean()) for x in (row[row < 450], row[row >= 450])]
+        shape = solid(A[s], A[p], A[t])
         top = WAIST[model] - 30
-        areas = [('pinggang', slice(top, 880), slice(390, 510))] + [('kaki', slice(960, 1480), slice(x - 20, x + 20)) for x in legs]
-        for name, ys, xs in areas:
-            holes = int((solid(A[s][ys, xs], A[p][ys, xs], A[t][ys, xs]) < 250).sum())
+        areas = [('pinggang', shape[top:880, 390:510])] + [('kaki', np.stack([shape[y, x - 15:x + 15] for y, x in axis])) for axis in AXES[p]]
+        for name, part in areas:
+            holes = int((part < 250).sum())
             if holes: bad.append(f'{model} {t}+{p}+{s}: {holes} piksel bolong di {name}')
     if sheet:
         small = {n: Image.fromarray(v).resize((225, 400), Image.LANCZOS) for n, v in im.items()}

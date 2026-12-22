@@ -266,10 +266,16 @@ footer { display: flex; flex-wrap: wrap; justify-content: space-between; align-i
 .has-cloth .piece-hang:active { cursor: grabbing; }
 .piece-hang > canvas { position: absolute; top: 0; left: -30%; width: 160%; height: calc(100% + 90px); pointer-events: none; }
 
+/* Orang Lookbook ikut bergerak kecil, masing-masing dengan iramanya sendiri */
+.model .figure img { transform-origin: 50% 96%; animation: stand 6.5s ease-in-out infinite alternate; }
+.model:nth-child(2n) .figure img { animation-duration: 7.7s; animation-delay: -3s; }
+.model:nth-child(3n) .figure img { animation-duration: 5.9s; animation-delay: -5s; }
+@media (prefers-reduced-motion: reduce) { .model .figure img { animation: none; } }
+
 /* Model hidup: kanvas menimpa foto, fotonya tetap ada sebagai cadangan */
 .people { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 6; }
-.stage.is-alive .people, .final.is-alive .people { display: block; }
-.is-alive .model .figure img, .final.is-alive .figure img { visibility: hidden; }
+.final.is-alive .people { display: block; }
+.final.is-alive .figure img { visibility: hidden; }
 .turn-hint { display: none; font-size: .95rem; }
 .has-cloth .piece .turn-hint { display: block; }
 .is-3d [data-turn-hint] { display: block; position: absolute; z-index: 2; left: 0; right: 0; bottom: 42px; text-align: center; pointer-events: none; opacity: .8; }

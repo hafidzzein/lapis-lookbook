@@ -79,7 +79,7 @@ function svg(look, upto, crop) {
     ${shirt(a)}${upto > 1 ? mid(b) : ''}${collar(a)}${upto > 2 ? outer(c, f.outer) : ''}`);
 }
 
-export function renderFigure(look, upto, { garment = false, lazy = false } = {}) {
+export function renderFigure(look, upto, { garment = false, lazy = false, src = null } = {}) {
   const el = document.createElement('span');
   el.className = garment ? 'figure figure--garment' : 'figure';
   const drawArt = () => { el.innerHTML = svg(look, upto, garment); };
@@ -89,7 +89,7 @@ export function renderFigure(look, upto, { garment = false, lazy = false } = {})
   img.draggable = false;
   if (lazy) img.loading = 'lazy';
   img.addEventListener('error', drawArt, { once: true });
-  img.src = (garment ? look.hangs : look.images)[upto - 1];
+  img.src = src ?? (garment ? look.hangs : look.images)[upto - 1];
   el.append(img);
   return el;
 }
