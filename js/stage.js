@@ -1,5 +1,6 @@
 import { renderFigure } from './figure.js';
 import { createPeople } from './people3d.js';
+import { isLite } from './assets3d.js';
 import { flyToBag } from './bag-ui.js';
 
 const SIZES = ['XS', 'S', 'M', 'L', 'XL'];
@@ -169,9 +170,9 @@ export function initStage(root, { looks, store, bag }) {
   render(store.get());
 
   // Model hidup menggantikan foto diam begitu siap; kalau gagal, fotonya tetap tampil
-  if (looks.every(l => l.hasPhotos) && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+  if (looks.every(l => l.hasPhotos) && !isLite() && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
     createPeople(track, { looks, slots: models.map((el, i) => ({ el, look: looks[i] })), onLost: () => root.classList.remove('is-alive') })
-      .then(() => root.classList.add('is-alive'))
+      .then(() => root.classList.toggle('is-alive', !isLite()))
       .catch(e => console.warn('Model 3D tidak tersedia, memakai foto biasa.', e));
   }
 }

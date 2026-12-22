@@ -1,12 +1,12 @@
 // Rak 3D: tiap baju punya volume dari peta kedalaman, dan kain bagian bawah menyusul gerakan gantungannya.
-import { keepSmooth, BOX, clamp, loadCloth, loadMesh, loadThree } from './assets3d.js';
+import { keepSmooth, BOX, clamp, loadCloth, loadMesh, loadThree, pause } from './assets3d.js';
 import { buildCloth } from './cloth.js';
 
 const FOV = 20, SIDE = 1.16, STEP = 1 / 120;      // SIDE: sudut baju saat menyamping (radian)
 
-export async function createRail(host, { items, light, onMove }) {
+export async function createRail(host, { items, onMove }) {
   const T = await loadThree();
-  const renderer = new T.WebGLRenderer({ antialias: true, alpha: true });
+  const renderer = new T.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
   const smooth = keepSmooth(renderer);
   const canvas = renderer.domElement;
   canvas.setAttribute('aria-hidden', 'true');
@@ -27,7 +27,7 @@ export async function createRail(host, { items, light, onMove }) {
   const hookGeo = tube([[0, 50, 0], [0, 96, 0], [10, 112, 0], [26, 128, 0], [24, 156, 0], [0, 168, 0], [-23, 156, 0], [-26, 140, 0]], 3.6, 40);
 
   function build(item, photo, back, mesh) {
-    const { group: cloth, uniforms } = buildCloth(T, { photo, back, mesh, hex: item.hex });
+    const { group: cloth, uniforms, textures } = buildCloth(T, { photo, back, mesh, hex: item.hex });
     // Bayangan di dinding: titik-titik baju digambar kecil lalu diperbesar, jadi lembut dengan sendirinya
     const soft = document.createElement('canvas');
     soft.width = 34; soft.height = 58;
@@ -47,18 +47,36 @@ export async function createRail(host, { items, light, onMove }) {
     root.add(shade, swing);
     root.visible = false;
     scene.add(root);
-    return { root, swing, turn, shade, cloth, uniforms, on: false, x: 0, vx: 0, tx: 0, yaw: SIDE, vyaw: 0, low: SIDE, vlow: 0, a: 0, va: 0, b: 0, vb: 0, drop: 0, vdrop: 0, seed: Math.random() * 9 };
+    return { item, textures, root, swing, turn, shade, cloth, uniforms, on: false, x: 0, vx: 0, tx: 0, yaw: SIDE, vyaw: 0, low: SIDE, vlow: 0, a: 0, va: 0, b: 0, vb: 0, drop: 0, vdrop: 0, seed: Math.random() * 9 };
   }
 
   const parts = new Map();
+  let queue = Promise.resolve();
   await Promise.all(items.map(async item => {
-    const [photo, back, mesh] = await Promise.all([loadCloth(item.photo, light), loadCloth(item.back), loadMesh(item.mesh)]);
-    await new Promise(r => setTimeout(r));       // beri napas supaya halaman tidak tersendat
-    parts.set(item.key, build(item, photo, back, mesh));
+    const [photo, back, mesh] = await Promise.all([loadCloth(item.photo, true), loadCloth(item.back, true), loadMesh(item.mesh)]);
+    await (queue = queue.then(async () => {      // satu baju per giliran, supaya halaman tidak tersendat
+      await pause();
+      const p = build(item, photo, back, mesh);
+      parts.set(item.key, p);
+      renderer.initTexture(p.textures[0]);
+      await pause();
+      renderer.initTexture(p.textures[1]);
+    }));
   }));
 
   let order = [], active = -1, open = 300, w = 1, h = 1, camD = 1000, scroll = 0, vscroll = 0, solo = null, box = host;
-  let raf = 0, last = 0, time = 0, visible = false, dead = false, look = 0, spin = 0, tilt = 0;
+  let raf = 0, last = 0, time = 0, visible = false, dead = false, busy = 0, look = 0, spin = 0, tilt = 0;
+
+  // Di rak kainnya kecil; begitu detailnya dibuka, kain tajam menggantikannya
+  async function sharpen(p) {
+    if (p.sharp) return;
+    p.sharp = true;
+    try {
+      const big = await Promise.all([loadCloth(p.item.photo), loadCloth(p.item.back)]);
+      if (dead) return;
+      p.textures.forEach((t, i) => { t.dispose(); t.image = big[i]; t.needsUpdate = true; });
+    } catch { p.sharp = false; }
+  }
 
   function resize() {
     w = canvas.clientWidth; h = canvas.clientHeight;
@@ -126,19 +144,21 @@ export async function createRail(host, { items, light, onMove }) {
   function tick(now) {
     raf = 0;
     if (dead || !(visible || solo)) return;
+    raf = requestAnimationFrame(tick);
+    smooth(now);
+    const s = api.scrollOf();
+    if (dead || (now > busy && s === scroll && now - last < 30)) return;      // diam: cukup 30 gambar per detik
     const dt = Math.min(0.05, (now - last) / 1000 || 0.016);
     last = now;
     time += dt;
-    smooth(dt);
-    const s = api.scrollOf();
     vscroll = solo ? 0 : vscroll * 0.6 + ((s - scroll) / dt) * 0.4;
     scroll = s;
     for (let t = 0; t < dt; t += STEP) {
       if (solo) step(solo, STEP, look + spin);
       else order.forEach((p, i) => step(p, STEP, i === active ? look : SIDE - Math.atan((p.x - scroll - w / 2) / camD)));
     }
+    if (solo || Math.abs(vscroll) > 2 || order.some(p => Math.abs(p.vx) > 2 || Math.abs(p.vyaw) > 0.03 || Math.abs(p.vdrop) > 2 || Math.abs(p.vb) > 0.06)) busy = now + 200;
     draw();
-    raf = requestAnimationFrame(tick);
   }
   const wake = () => { if (!raf && !dead) { last = performance.now(); raf = requestAnimationFrame(tick); } };
 
@@ -171,10 +191,11 @@ export async function createRail(host, { items, light, onMove }) {
         p.vb += f * 0.035; p.va += f * 0.008; p.vlow += f * 0.05;
       });
     },
-    aim(yaw, up = 0) { look = yaw; tilt = up; },
+    aim(yaw, up = 0) { busy = performance.now() + 400; look = yaw; tilt = up; },
     turnBy(d) { spin += d; if (solo) solo.vlow -= d * 2; },
     openPiece(key, target) {
       solo = parts.get(key);
+      sharpen(solo);
       box = target;
       look = spin = tilt = 0;
       Object.assign(solo, { yaw: -0.75, vyaw: 3, low: -1.1, drop: 40, vdrop: 0, a: 0.1, b: 0.25 });

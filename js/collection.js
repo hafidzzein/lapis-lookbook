@@ -2,10 +2,10 @@ import { filterItems } from './state.js';
 import { jumpTo } from './jump.js';
 import { renderFigure } from './figure.js';
 import { createRail } from './rail3d.js';
-import { isLight } from './assets3d.js';
+import { isLite, onLite } from './assets3d.js';
 import { flyToBag } from './bag-ui.js';
 
-const FILTERS = [['semua', 'Semua'], ['kemeja', 'Kemeja'], ['sweater', 'Sweater'], ['jaket', 'Jaket & Coat']];
+const FILTERS = [['semua', 'Semua'], ['kemeja', 'Shirts'], ['sweater', 'Knitwear'], ['jaket', 'Outerwear']];
 const LAYER = { kemeja: 1, tengah: 2, luar: 3 };
 const SIZES = ['XS', 'S', 'M', 'L', 'XL'];
 const HANGER = `<svg class="hook" viewBox="0 0 200 74" aria-hidden="true"><path d="M100 46V30q0-5 5-8 8-5 6-12-3-8-11-8-9 0-11 9" fill="none" stroke="#6f6c69" stroke-width="3" stroke-linecap="round"/><path d="M100 42q9 0 20 6l66 19q5 4-1 6-46-12-85-12t-85 12q-6-2-1-6l66-19q11-6 20-6z" fill="#B98A57"/><path d="M34 65q34-9 66-9t66 9" fill="none" stroke="#8d6238" stroke-width="2"/></svg>`;
@@ -203,30 +203,33 @@ export function initCollection(root, { looks, store, bag }) {
   const soon = new IntersectionObserver(async ([e]) => {
     if (!e.isIntersecting) return;
     soon.disconnect();
+    if (isLite()) return;
     try {
       const made = await createRail(shell, {
         items: filterItems(looks, 'semua').map(item => {
           const l = looks[byId.get(item.lookId)], n = LAYER[item.layer] - 1;
-          return { key: keyOf(item), hex: l.items[n].hex, photo: l.fronts[n], back: l.backs[n], mesh: l.meshes[n] };
+          return { key: keyOf(item), hex: l.items[n].hex, photo: l.fronts[n], back: l.backs[n], mesh: l.lights[n] };
         }),
-        light: isLight(),
         onMove: (i, x) => pegs[i]?.style.setProperty('--x', x.toFixed(1)),
       });
       made.scrollOf = () => scroller.scrollLeft - track.offsetLeft;
-      made.canvas.addEventListener('webglcontextlost', () => {
+      const drop = () => {
+        if (!rail) return;
         if (piece.open) piece.close();
         rail = null;
         made.destroy();
         root.classList.remove('has-cloth');
         layout();
-      });
+      };
+      made.canvas.addEventListener('webglcontextlost', drop);
       if (piece.open) await new Promise(r => piece.addEventListener('close', r, { once: true }));
       rail = made;
       root.classList.add('has-cloth');
       track.style.setProperty('--sway', 0);
       rail.start();
       layout(true);
+      if (isLite()) drop(); else onLite(drop);
     } catch (err) { console.warn('Rak 3D tidak tersedia, memakai foto biasa.', err); }
   }, { rootMargin: '1200px 0px' });
-  if (!still.matches && looks.every(l => l.hasPhotos)) soon.observe(shell);
+  if (!still.matches && !isLite() && looks.every(l => l.hasPhotos)) soon.observe(shell);
 }

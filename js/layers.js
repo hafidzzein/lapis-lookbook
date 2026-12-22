@@ -1,6 +1,9 @@
 import { renderFigure } from './figure.js';
 import { createScene } from './scene3d.js';
 import { createPeople } from './people3d.js';
+import { createFlat } from './flat.js';
+import { makeFilm } from './film.js';
+import { isLite, onLite } from './assets3d.js';
 
 const GSAP = 'https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist';
 const loadScript = src => new Promise((ok, no) => {
@@ -12,7 +15,8 @@ const loadScript = src => new Promise((ok, no) => {
 });
 const LABELS = ['Lapisan pertama', 'Lapisan kedua', 'Lapisan luar'];
 
-// Dasar: tiga foto berurutan. Kalau GSAP + WebGL tersedia dan animasi tidak dimatikan: panggung 3D.
+// Dasar: tiga foto berurutan. Kalau GSAP tersedia dan animasi tidak dimatikan: film yang digerakkan scroll,
+// dan baju 3D yang muncul saat bajunya diputar.
 export function initLayers(root, { looks, store }) {
   const $ = n => root.querySelector(`[data-${n}]`);
   const steps = [...root.querySelectorAll('[data-step]')];
@@ -45,51 +49,68 @@ export function initLayers(root, { looks, store }) {
   function enhance() {
     const { gsap, ScrollTrigger } = window;
     gsap.registerPlugin(ScrollTrigger);
-    let scenePromise;
     gsap.matchMedia().add('(prefers-reduced-motion: no-preference)', () => {
-      let tl, scene, unsubscribe, dead = false;
-      const stop = () => {
-        if (dead) return;
-        dead = true;
-        unsubscribe?.();
-        scene?.canvas.removeEventListener('webglcontextlost', stop);
-        removeEventListener('scroll', activate);
-        tl?.scrollTrigger?.kill();
-        tl?.kill();
-        scene?.reset();
-        gsap.set([$('intro'), ...caps, $('outro'), $('final'), $('scene'), $('turn-hint')], { clearProps: 'all' });
-        root.classList.remove('is-3d');
-        ScrollTrigger.refresh();
+      const film = makeFilm(), host = $('scene'), flat = createFlat(host, film);
+      let tl, solid = null, wait, dead = false, near = false;
+
+      // Bentuk 3D disiapkan begitu bagian ini mulai terlihat, supaya baju bisa diputar sampai belakang
+      const dropSolid = () => { solid?.destroy(); solid = null; root.classList.add('is-flat'); };
+      const prepare = async () => {
+        if (isLite() || dead) return dropSolid();
+        try {
+          if (!solid) {
+            const made = await createScene(host, film, on => host.classList.toggle('is-turning', on));
+            if (isLite() || dead) return made.destroy();
+            solid = made;
+            made.canvas.addEventListener('webglcontextlost', dropSolid);
+          }
+          await solid.setLook(looks[store.get()]);
+        } catch (e) { console.warn('Baju 3D tidak tersedia, memakai foto saja.', e); dropSolid(); }
       };
+      const seen = new IntersectionObserver(([e]) => {
+        if (!e.isIntersecting || near) return;
+        near = true;
+        prepare();
+        startPeople();
+      });
+      if (isLite()) root.classList.add('is-flat'); else { seen.observe(root); onLite(dropSolid); }
       // Tinggi bagian ini berubah, jadi baru diaktifkan saat pengunjung belum melewati awalnya
       const activate = () => {
         if (dead || tl || root.getBoundingClientRect().top < -80) return;
         removeEventListener('scroll', activate);
         root.classList.add('is-3d');
-        tl = buildTimeline(scene, gsap);
+        tl = buildTimeline(film, gsap, flat.refresh);
         ScrollTrigger.refresh();
       };
-      scenePromise ??= createScene($('scene'));
-      scenePromise.then(async s => {
-        if (dead) return;
-        scene = s;
-        scene.canvas.addEventListener('webglcontextlost', stop);
-        // Baju diganti setelah panggung bundar di atas selesai berputar, supaya putarannya mulus
-        let wait;
-        const off = store.subscribe(i => { clearTimeout(wait); scene.hide(); wait = setTimeout(() => scene.setLook(looks[i]).catch(stop), root.getBoundingClientRect().top < innerHeight * 0.5 ? 0 : 1000); });
-        unsubscribe = () => { clearTimeout(wait); off(); };
-        await scene.setLook(looks[store.get()]);
-        startPeople();
-        addEventListener('scroll', activate, { passive: true });
-        activate();
-      }).catch(e => { console.warn('Panggung 3D tidak tersedia, memakai foto biasa.', e); stop(); });
-      return stop;
+      addEventListener('scroll', activate, { passive: true });
+      flat.setLook(looks[store.get()]).then(activate);
+
+      // Baju diganti setelah panggung bundar di atas selesai berputar, supaya putarannya mulus
+      const off = store.subscribe(i => {
+        clearTimeout(wait);
+        solid?.hide();
+        wait = setTimeout(() => { flat.setLook(looks[i]); if (near) prepare(); }, root.getBoundingClientRect().top < innerHeight * 0.5 ? 0 : 1000);
+      });
+      return () => {
+        dead = true;
+        clearTimeout(wait);
+        off();
+        seen.disconnect();
+        removeEventListener('scroll', activate);
+        tl?.scrollTrigger?.kill();
+        tl?.kill();
+        solid?.destroy();
+        flat.destroy();
+        gsap.set([$('intro'), ...caps, $('outro'), $('final'), host, $('turn-hint')], { clearProps: 'all' });
+        root.classList.remove('is-3d', 'is-flat');
+        ScrollTrigger.refresh();
+      };
     });
   }
 
   // Model di akhir cerita ikut hidup
   async function startPeople() {
-    if (people) return;
+    if (people || isLite()) return;
     const host = $('final');
     try {
       const made = await createPeople(host, { looks, slots: [slot(host.firstChild, looks[store.get()])], onLost: () => { people = null; host.classList.remove('is-alive'); } });
@@ -99,39 +120,38 @@ export function initLayers(root, { looks, store }) {
     } catch (e) { console.warn('Model 3D tidak tersedia, memakai foto biasa.', e); }
   }
 
-  function buildTimeline({ state, group }, gsap) {
+  function buildTimeline({ state, view }, gsap, refresh) {
     const [shirt, knit, outer] = state;
     const intro = $('intro'), outro = $('outro'), final = $('final'), scene = $('scene');
-    gsap.set([...caps, outro], { autoAlpha: 0, y: 36 });
+    gsap.set([...caps, outro], { autoAlpha: 0, y: 30 });
     gsap.set(final, { autoAlpha: 0 });
     const t = gsap.timeline({
       defaults: { ease: 'power2.inOut', duration: 1 },
-      scrollTrigger: { trigger: root, start: 'top top', end: 'bottom bottom', scrub: 0.8 },
+      scrollTrigger: { trigger: root, start: 'top top', end: 'bottom bottom', scrub: 0.6 },
+      onUpdate: refresh,
     });
-    // 1. Utuh, berputar pelan ke depan
-    t.fromTo(group, { ry: -0.5 }, { ry: 0, duration: 1.3, ease: 'power1.out' }, 0);
-    // 2. Pecah jadi tiga
-    t.to(shirt, { x: -2.35, y: 1.15, z: -0.5, ry: 0.5, center: 1 }, 1.1)
-      .to(knit, { x: 0, y: 0, z: 0, ry: 0.12, center: 1 }, 1.1)
-      .to(outer, { x: 2.35, y: -1.05, z: 0.4, ry: -0.5, center: 1 }, 1.1)
-      .to(intro, { autoAlpha: 0, y: -36, duration: 0.45 }, 0.95);
-    // 3. Satu per satu maju ke depan sambil berputar
-    const park = [-6.5, 6.5, 7.5], at = [2.6, 4.4, 6.2];
-    state.forEach((s, i) => {
-      t.to(s, { x: -0.95, y: 0, z: 0, focus: 1, dim: 1 }, at[i])
-        .to(s, { ry: -0.55, duration: 0.9 }, at[i])
-        .to(s, { ry: 0.5, duration: 1, ease: 'sine.inOut' }, at[i] + 0.9)
-        .to(caps[i], { autoAlpha: 1, y: 0, duration: 0.4, ease: 'power2.out' }, at[i] + 0.55)
-        .to(caps[i], { autoAlpha: 0, y: -36, duration: 0.3 }, at[i] + 1.75);
-      if (i < 2) t.to(s, { x: park[0], focus: 0, ry: 1.1, dim: 0.4 }, at[i] + 1.8);
-    });
-    t.to(knit, { x: park[1], ry: -1, dim: 0.4 }, at[0]).to(outer, { x: park[2], ry: -1, dim: 0.4 }, at[0]);
-    // 4. Menyatu lagi, lalu dikenakan modelnya
-    state.forEach(s => t.to(s, { x: 0, y: 0, z: 0, ry: 0, focus: 0, center: 0, dim: 1, duration: 1.1 }, 8.1));
-    t.to(scene, { autoAlpha: 0, duration: 0.5 }, 9.3)
-      .to(final, { autoAlpha: 1, duration: 0.5 }, 9.2)
-      .to($('turn-hint'), { autoAlpha: 0, duration: 0.3 }, 9.1)
-      .to(outro, { autoAlpha: 1, y: 0, duration: 0.4 }, 9.4)
+    const say = (i, from, to) => t.to(caps[i], { autoAlpha: 1, y: 0, duration: 0.4, ease: 'power2.out' }, from).to(caps[i], { autoAlpha: 0, y: -24, duration: 0.3 }, to);
+    // 1. Kemeja muncul dari gelap
+    t.fromTo(shirt, { dim: 0.12 }, { dim: 1, y: 0, duration: 1.1, ease: 'power2.out' }, 0)
+      .fromTo(view, { ry: -0.6 }, { ry: 0.25, duration: 2, ease: 'sine.inOut' }, 0)
+      .to(intro, { autoAlpha: 0, y: -30, duration: 0.4 }, 0.6);
+    say(0, 0.9, 1.95);
+    // 2. Baju tengah turun membungkus kemeja
+    t.to(knit, { y: 0, duration: 1.3, ease: 'power3.out' }, 1.9)
+      .to(view, { step: 1, ry: -0.25, duration: 1.4 }, 2);
+    say(1, 2.6, 3.65);
+    // 3. Baju luar, lalu kamera mendekat ke ujung lengannya
+    t.to(outer, { y: 0, duration: 1.3, ease: 'power3.out' }, 3.6)
+      .to(view, { step: 2, ry: 0.2, duration: 1.4 }, 3.6)
+      .to(view, { near: 1, ry: 0.5, duration: 1.4 }, 5)
+      .to(view, { ry: 0.35, duration: 0.6, ease: 'none' }, 6.4);
+    say(2, 4.3, 6.8);
+    // 4. Mundur lagi, lalu dikenakan modelnya
+    t.to(view, { near: 0, ry: 0, duration: 1.3 }, 6.9)
+      .to($('turn-hint'), { autoAlpha: 0, duration: 0.3 }, 8.1)
+      .to(scene, { autoAlpha: 0, duration: 0.5 }, 8.3)
+      .to(final, { autoAlpha: 1, duration: 0.5 }, 8.2)
+      .to(outro, { autoAlpha: 1, y: 0, duration: 0.4 }, 8.4)
       .to({}, { duration: 0.6 });
     t.fromTo($('progress'), { scaleX: 0 }, { scaleX: 1, duration: t.duration(), ease: 'none' }, 0);
     return t;

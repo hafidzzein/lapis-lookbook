@@ -4,19 +4,42 @@ export const BOX = { w: 840, h: 1550, cx: 412, cy: 560 };     // ukuran foto baj
 export const isLight = () => matchMedia('(max-width: 900px), (pointer: coarse)').matches;
 export const clamp = (v, m) => Math.max(-m, Math.min(m, v));
 
-// Kalau perangkat keberatan, ketajaman 3D diturunkan sedikit demi sedikit supaya gerakannya tetap mulus
+// Versi ringan: tanpa 3D, hanya foto yang digeser. Dipakai di perangkat lemah atau mode hemat data,
+// dan otomatis kalau 3D terbukti berat. Bisa dipaksa lewat alamat: ?versi=ringan atau ?versi=penuh
+const asked = new URLSearchParams(location.search).get('versi');
+let lite = asked === 'ringan' || (asked !== 'penuh' && (remembered() || navigator.deviceMemory <= 4 || navigator.hardwareConcurrency <= 2 || !!navigator.connection?.saveData));
+const waiting = new Set();
+function remembered() { try { return sessionStorage.getItem('ringan') === '1'; } catch { return false; } }
+export const isLite = () => lite;
+export const onLite = fn => waiting.add(fn);
+function goLite() {
+  if (lite || asked === 'penuh') return;
+  lite = true;
+  try { sessionStorage.setItem('ringan', '1'); } catch { /* tidak apa-apa, diukur lagi nanti */ }
+  waiting.forEach(fn => fn());
+}
+
+// Dipanggil di setiap gambar. Kalau berat, ketajaman 3D diturunkan bertahap; kalau tetap berat, pindah ke versi ringan
 export function keepSmooth(renderer) {
-  let ratio = Math.min(devicePixelRatio, 2), n = 0, sum = 0;
-  const least = Math.min(ratio, isLight() ? 1.25 : 1);
+  let ratio = Math.min(devicePixelRatio, 1.5), n = 0, sum = 0, last = 0, slow = 0, start = 0;
+  const least = Math.min(ratio, 1);
   renderer.setPixelRatio(ratio);
-  return dt => {
-    if (dt >= 0.05 || ratio <= least) return;            // jeda panjang bukan ukuran beratnya gambar
+  return now => {
+    const dt = now - last;
+    last = now;
+    if (dt > 700 || dt <= 0) { start = now; n = sum = slow = 0; return; }     // baru mulai atau baru terlihat lagi
+    if (now - start < 800) return;
     sum += dt;
-    if (++n < 45) return;
-    if (sum / n > 1 / 48) renderer.setPixelRatio(ratio = Math.max(least, ratio * 0.85));
+    if (++n < 40 && sum < 900) return;
+    const mean = sum / n;
     n = sum = 0;
+    if (mean <= 22) { slow = 0; return; }
+    if (mean > 60 && ++slow > 1) return goLite();           // terlalu berat, tidak perlu dicoba bertahap
+    if (ratio > least) renderer.setPixelRatio(ratio = Math.max(least, ratio * 0.8));
+    else if (mean > 40 && mean <= 60 && ++slow > 1) goLite();
   };
 }
+export const pause = () => new Promise(r => setTimeout(r, 24));     // beri napas supaya halaman tidak tersendat
 
 export const loadImage = src => new Promise((ok, no) => {
   const i = new Image();
@@ -31,7 +54,7 @@ export async function loadCloth(src, small = false) {
   if (!r.ok) throw new Error(`Gagal memuat ${src}`);
   return createImageBitmap(await r.blob(), {
     imageOrientation: 'flipY', premultiplyAlpha: 'none', colorSpaceConversion: 'none',
-    ...(small && { resizeWidth: 504, resizeHeight: 930, resizeQuality: 'high' }),
+    ...(small && { resizeWidth: 420, resizeHeight: 775, resizeQuality: 'high' }),
   });
 }
 

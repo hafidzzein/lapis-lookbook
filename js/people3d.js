@@ -1,6 +1,6 @@
 // Orang hidup: foto model diberi volume, lalu bernapas, dan badannya sedikit mengikuti kursor.
 // Letak dan ukurannya mengikuti elemen halaman, jadi susunan CSS tetap yang mengatur.
-import { keepSmooth, clamp, isLight, loadImage, loadThree, readDepth } from './assets3d.js';
+import { keepSmooth, clamp, isLite, loadImage, loadThree, onLite, pause, readDepth } from './assets3d.js';
 
 const W = 900, H = 1600, FEET = 1552, FOV = 16, STEP = 1 / 120;
 const HEAD = `
@@ -25,8 +25,8 @@ const VERTEX = `#include <begin_vertex>
   transformed.x += uLean * 1480.0 * pow(t, 1.6) + uHip * sin(t * 3.14159) ; }`;
 
 export async function createPeople(host, { slots, looks, pull = 1, onLost }) {
-  const T = await loadThree(), light = isLight();
-  const renderer = new T.WebGLRenderer({ antialias: true, alpha: true });
+  const T = await loadThree(), still = 34;      // saat tidak ada yang bergerak cukup 30 gambar per detik
+  const renderer = new T.WebGLRenderer({ antialias: false, powerPreference: 'high-performance', alpha: true });
   const smooth = keepSmooth(renderer);
   const canvas = renderer.domElement;
   canvas.className = 'people';
@@ -36,21 +36,24 @@ export async function createPeople(host, { slots, looks, pull = 1, onLost }) {
   scene.add(new T.AmbientLight(0xffffff, 1.95), sun);
 
   const cache = new Map();
+  let queue = Promise.resolve();                   // foto naik ke kartu grafis satu per satu
   const load = look => {
     if (!cache.has(look.id)) cache.set(look.id, (async () => {
       const [photo, map16] = await Promise.all([loadImage(look.images[2]), loadImage(look.body)]);
       const depth = readDepth(map16);
       const uniforms = Object.fromEntries(['uTurn', 'uLean', 'uBreath', 'uHip', 'uArm', 'uTime', 'uHem'].map(n => [n, { value: 0 }]));
       uniforms.uNeck = { value: FEET - look.figure.neck };
-      const geo = new T.PlaneGeometry(W, H, light ? 72 : 110, light ? 128 : 196);
+      const geo = new T.PlaneGeometry(W, H, 72, 128);
       geo.translate(0, FEET - H / 2, 0);
       const pos = geo.attributes.position, uv = geo.attributes.uv;
       for (let i = 0; i < pos.count; i++) pos.setZ(i, depth.height(uv.getX(i), 1 - uv.getY(i)) * 92);
       geo.computeVertexNormals();
       const map = new T.Texture(photo);
       map.colorSpace = T.SRGBColorSpace;
-      map.anisotropy = 8;
+      map.anisotropy = 4;
       map.needsUpdate = true;
+      queue = queue.then(pause).then(() => renderer.initTexture(map));
+      await queue;
       const mat = new T.MeshStandardMaterial({ map, roughness: 1, transparent: true, alphaTest: 0.03 });
       mat.customProgramCacheKey = () => 'orang';
       mat.onBeforeCompile = s => {
@@ -66,9 +69,9 @@ export async function createPeople(host, { slots, looks, pull = 1, onLost }) {
     return cache.get(look.id);
   };
 
-  let shown = [], w = 1, h = 1, camD = 1000, raf = 0, last = 0, time = 0, visible = false, dead = false, version = 0;
+  let shown = [], w = 1, h = 1, camD = 1000, raf = 0, last = 0, time = 0, visible = false, dead = false, version = 0, busy = 0;
   const mouse = { x: null, y: 0 };
-  const onMouse = e => { if (e.pointerType === 'mouse') { mouse.x = e.clientX; mouse.y = e.clientY; } };
+  const onMouse = e => { if (e.pointerType === 'mouse') { mouse.x = e.clientX; mouse.y = e.clientY; busy = performance.now() + 400; } };
 
   async function show(entries) {
     const mine = ++version;
@@ -93,16 +96,19 @@ export async function createPeople(host, { slots, looks, pull = 1, onLost }) {
   function tick(now) {
     raf = 0;
     if (dead || !visible) return;
+    raf = requestAnimationFrame(tick);
+    smooth(now);
+    if (dead || (now > busy && now - last < still - 4)) return;
     const dt = Math.min(0.05, (now - last) / 1000 || 0.016);
     last = now;
     time += dt;
-    smooth(dt);
     const base = canvas.getBoundingClientRect();
     for (const { p, el } of shown) {
       const r = el.getBoundingClientRect(), cx = r.left + r.width / 2, k = r.height / H;
       const speed = p.x === null ? 0 : clamp((cx - p.x) / dt / r.height, 3);       // tinggi badan per detik
       p.x = cx;
       p.v += (speed - p.v) * 0.25;
+      if (Math.abs(p.v) > 0.02) busy = now + 250;
       const idle = Math.sin(time * 0.45 + p.seed), off = clamp((cx - base.left - base.width / 2) / base.width, 0.5);
       const gaze = mouse.x === null ? idle * 0.3 : clamp((mouse.x - cx) / innerWidth * 1.7, 1);
       for (let t = 0; t < dt; t += STEP) {
@@ -128,7 +134,6 @@ export async function createPeople(host, { slots, looks, pull = 1, onLost }) {
     }
     sun.position.set(mouse.x === null ? -0.5 : (mouse.x / innerWidth - 0.5) * 1.6, 0.6, 2);
     renderer.render(scene, camera);
-    raf = requestAnimationFrame(tick);
   }
 
   await show(slots.map(s => ({ el: s.el, look: s.look ?? looks[0] })));
@@ -151,5 +156,6 @@ export async function createPeople(host, { slots, looks, pull = 1, onLost }) {
     onLost?.();
   };
   canvas.addEventListener('webglcontextlost', destroy);
+  if (isLite()) destroy(); else onLite(destroy);
   return { canvas, show, destroy };
 }

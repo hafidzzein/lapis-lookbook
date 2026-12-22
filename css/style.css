@@ -1,4 +1,5 @@
-/* Warna terdaftar agar bisa bertransisi langsung di :root; tiap look menggantinya lewat stage.js */
+/* Tiap look mengganti warna ini lewat stage.js. Yang bertransisi elemen berwarnanya saja, bukan :root,
+   supaya browser tidak menghitung ulang seluruh halaman di setiap gambar */
 @property --bg { syntax: '<color>'; inherits: true; initial-value: #D9C2A0; }
 @property --ink { syntax: '<color>'; inherits: true; initial-value: #2A1D12; }
 @property --accent { syntax: '<color>'; inherits: true; initial-value: #6B3F1D; }
@@ -12,7 +13,6 @@
   --pad: clamp(20px, 4vw, 56px);
   --ease: cubic-bezier(.22, 1, .36, 1);
   --header: 72px;
-  transition: --bg .6s ease, --ink .6s ease, --accent .6s ease, --panel .6s ease, --night .6s ease;
   scroll-padding-top: var(--header);
 }
 *, *::before, *::after { box-sizing: border-box; }
@@ -37,7 +37,7 @@ nav a { padding: 12px 8px; text-decoration: none; font-weight: 500; }
 nav a:hover { text-decoration: underline; }
 .bag { justify-self: end; display: flex; align-items: center; gap: 8px; font-weight: 600; font-variant-numeric: tabular-nums; }
 
-.site-header { transition: background .35s, color .35s; }
+body, .site-header, .panel, .stage::after, .cta, .collection, .closing, .layers { transition: background-color .5s ease, color .5s ease; }
 .site-header.is-dark { background: var(--night); color: #F7F0E7; }
 
 main { transition: opacity .2s ease; }
@@ -52,7 +52,7 @@ main.is-jumping { opacity: 0; }
 .word { position: absolute; inset: auto 0 44%; text-align: center; font: 700 25cqw/.8 var(--display); letter-spacing: -.05em; color: color-mix(in srgb, var(--ink) 13%, transparent); pointer-events: none; white-space: nowrap; }
 .track { --px: 0; position: absolute; inset: 84px 0 76px; z-index: 1; touch-action: pan-y; user-select: none; cursor: grab; }
 .track:active { cursor: grabbing; }
-.model { --x: 0; --y: 0; --s: 1; --o: 1; --depth: -1.2; position: absolute; bottom: 0; left: 50%; height: 100%; aspect-ratio: 9 / 16; opacity: var(--o); transform: translate(calc(-50% + (var(--x) + var(--px) * var(--depth)) * 1cqw), calc(var(--y) * 1%)) scale(var(--s)); transform-origin: 50% 100%; }
+.model { will-change: transform, opacity; --x: 0; --y: 0; --s: 1; --o: 1; --depth: -1.2; position: absolute; bottom: 0; left: 50%; height: 100%; aspect-ratio: 9 / 16; opacity: var(--o); transform: translate(calc(-50% + (var(--x) + var(--px) * var(--depth)) * 1cqw), calc(var(--y) * 1%)) scale(var(--s)); transform-origin: 50% 100%; }
 .stage { container-type: inline-size; }
 .model[data-pos='0'] { cursor: inherit; }
 .model:not([data-pos='0']):hover { opacity: 1; }
@@ -98,18 +98,28 @@ input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 4
 .outro .cta { margin-top: 24px; background: var(--ink); color: var(--night); }
 .outro .cta:hover { background: var(--bg); color: var(--night); }
 .scene, .final, .progress { display: none; }
-.is-3d { height: 750svh; }
-.is-3d .layers-view { position: sticky; top: 0; height: 100svh; padding: 0; overflow: hidden; background: radial-gradient(ellipse 60% 70% at 50% 46%, var(--glow), transparent 75%); }
+.is-3d { height: 560svh; }
+.is-3d .layers-view { position: sticky; top: 0; height: 100svh; padding: 0; overflow: hidden; background: radial-gradient(ellipse 34% 7% at 50% 93%, var(--glow), transparent), radial-gradient(ellipse 46% 60% at 50% 46%, color-mix(in srgb, var(--glow) 75%, transparent), transparent 78%), color-mix(in srgb, var(--night) 72%, #050403); }
 .is-3d .scene, .is-3d .final { display: block; position: absolute; inset: var(--header) 0 0; }
 .scene { touch-action: pan-y; cursor: grab; }
 .scene:active { cursor: grabbing; }
-.scene canvas { display: block; width: 100%; height: 100%; }
+.scene canvas { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity .18s; }
+.flats { position: absolute; inset: 0; transition: opacity .18s .06s; }
+.sway { position: absolute; inset: 0; transform-origin: 50% 0; animation: sway 7s ease-in-out infinite alternate; }
+@keyframes sway { from { transform: rotate(-.5deg) translateY(-3px); } to { transform: rotate(.5deg) translateY(4px); } }
+.is-turning canvas { opacity: 1; }
+.is-turning .flats { opacity: 0; }
 .final { padding: 12px 0 48px; pointer-events: none; }
 .is-3d h2 { position: absolute; z-index: 2; left: var(--pad); top: calc(var(--header) + 32px); max-width: 7em; pointer-events: none; }
 .is-3d .steps { display: contents; }
 .is-3d .layer-fig { display: none; }
-.is-3d .cap { position: absolute; z-index: 2; left: 60%; right: var(--pad); top: 42%; margin: 0; }
-.is-3d .outro { left: 66%; }
+.is-3d .cap { position: absolute; z-index: 2; left: var(--pad); bottom: 76px; max-width: 25vw; margin: 0; pointer-events: none; }
+.is-3d .steps .cap h3 { font-size: clamp(1.5rem, 2.5vw, 2.4rem); }
+.is-3d .outro .cta { pointer-events: auto; }
+.is-3d [data-step]:nth-child(2) .cap { left: auto; right: var(--pad); text-align: right; }
+.scene .flat { position: absolute; top: 0; left: 0; height: auto; max-width: none; transform-origin: 0 0; will-change: transform; visibility: hidden; }
+.is-flat .scene { cursor: auto; }
+.is-3d .outro { left: 66%; top: 42%; bottom: auto; max-width: none; }
 .is-3d .progress { display: block; position: absolute; left: var(--pad); right: var(--pad); bottom: 28px; height: 2px; background: color-mix(in srgb, var(--ink) 25%, transparent); }
 .progress span { display: block; height: 100%; background: var(--ink); transform-origin: 0 50%; }
 
@@ -120,7 +130,7 @@ input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 4
 .filters button { min-height: 44px; padding: 0 18px; border: 1px solid var(--line); font-weight: 600; transition: background .2s, color .2s; }
 .filters button:hover { border-color: var(--ink); }
 .filters [aria-pressed='true'] { background: var(--ink); color: var(--bg); }
-.collection { --wall: color-mix(in oklab, var(--bg) 26%, #F4EFE7); --ink: #221A14; --accent: #6B3F1D; --panel: #FBF7F0; background: var(--wall); color: var(--ink); padding-inline: 0; }
+.collection { --line: color-mix(in srgb, #221A14 22%, transparent); --wall: color-mix(in oklab, var(--bg) 26%, #F4EFE7); --ink: #221A14; --accent: #6B3F1D; --panel: #FBF7F0; background: var(--wall); color: var(--ink); padding-inline: 0; }
 .collection-head { padding: 0 var(--pad); }
 .filters [aria-pressed='true'] { color: var(--wall); }
 .rail { --open: 330px; position: relative; }
@@ -176,7 +186,7 @@ footer { display: flex; flex-wrap: wrap; justify-content: space-between; align-i
   .panel { margin-top: 20px; }
   .steps { grid-template-columns: 1fr; }
   .is-3d h2 { max-width: none; top: calc(var(--header) + 16px); }
-  .is-3d .cap, .is-3d .outro { left: var(--pad); top: auto; bottom: 76px; }
+  .is-3d .cap, .is-3d .outro { left: var(--pad); top: auto; bottom: 76px; max-width: calc(100% - 2 * var(--pad)); }
   .is-3d [data-turn-hint] { bottom: 40px; font-size: .85rem; }
   .is-3d .outro .cta { margin-top: 14px; }
   .is-3d .final { inset-block-end: 200px; padding-bottom: 0; }
@@ -201,7 +211,8 @@ footer { display: flex; flex-wrap: wrap; justify-content: space-between; align-i
 }
 /* HP mendatar: susunan berdampingan seperti di laptop */
 @media (orientation: landscape) and (max-height: 500px) {
-  .is-3d .cap, .is-3d .outro { left: 60%; top: 30%; bottom: auto; }
+  .is-3d .cap { bottom: 48px; }
+  .is-3d .outro { left: 60%; top: 30%; bottom: auto; }
   .is-3d .final { inset: var(--header) 0 0; padding-bottom: 36px; }
 }
 .is-dark :focus-visible, .layers :focus-visible { outline-color: #F7F0E7; }
@@ -255,3 +266,6 @@ a.bag { min-width: 44px; min-height: 44px; justify-content: center; text-decorat
   .bag-thumb { width: 76px; height: 108px; }
   .bag-side { grid-column: 2; grid-auto-flow: column; justify-content: space-between; justify-items: start; }
 }
+
+.is-flat [data-turn-hint] { display: none !important; }
+@media (max-width: 560px) { .filters button { padding: 0 12px; } }
