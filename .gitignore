@@ -1,0 +1,6 @@
+# Video referensi milik orang lain dan foto mentah, tidak ikut dipublikasikan
+*.mp4
+assets/raw/
+.claude/
+node_modules/
+__pycache__/
