@@ -46,7 +46,7 @@ def garment(look, k, slot):
     bm = bmesh.new()
     # badan
     chest, rings, bounds = None, [], []
-    for y in np.arange(top + 4, hem + 100, 12.0):
+    for y in np.arange(top - 44, hem + 100, 12.0):
         yy = min(y, hem - 90, ys.max())
         l, r = np.interp(yy, ys, Ls), np.interp(yy, ys, Rs)
         if not vest:
@@ -77,7 +77,7 @@ def garment(look, k, slot):
             ring.append((c + x, -y, z))
         rings.append(ring)
     tubes = [rings]
-    cuts = [(Vector((0, -(hem - 6), 0)), Vector((0, -1, 0))), (Vector((0, -(top + 16), 0)), Vector((0, 1, -.16)))]
+    cuts = [(Vector((0, -(hem - 6), 0)), Vector((0, -1, 0))), (Vector((0, -(top + 9), 0)), Vector((0, 1, -.16)))]
     # lengan
     if not vest:
         for side in (0, 1):
@@ -91,7 +91,7 @@ def garment(look, k, slot):
             sl = lambda y: np.polyval(line, y) if y < y1 else np.polyval(line, y1) + slope * (y - y1)
             join = lambda y: float(np.interp(y, ys, cen)) * (1 - step(y, arm + 20, arm + 120)) + sl(y) * step(y, arm + 20, arm + 120)
             rings = []
-            path = [(join(y) + s * 60 * step(arm - 50 - y, 0, 90), y) for y in np.arange(arm - 130, arm + 20, 14)] + [(join(y), y) for y in np.arange(arm + 20, cuff + 34, 14)]
+            path = [(join(y) + s * (60 if k < 3 else 22) * step(arm - 50 - y, 0, 90), y) for y in np.arange(arm - 130, arm + 20, 14)] + [(join(y), y) for y in np.arange(arm + 20, cuff + 34, 14)]
             for n, (x, y) in enumerate(path):
                 p0, p1 = path[max(n - 1, 0)], path[min(n + 1, len(path) - 1)]
                 d = Vector((p1[0] - p0[0], -(p1[1] - p0[1]), 0)).normalized(); side_v = Vector((-d.y, d.x, 0))
@@ -114,9 +114,21 @@ def garment(look, k, slot):
         for c in (cuts[:2] if n == 0 else [cuts[n + 1]]):
             bmesh.ops.bisect_plane(pb, geom=pb.faces[:] + pb.edges[:] + pb.verts[:], dist=.5, plane_co=c[0], plane_no=c[1], clear_outer=True)
         bmesh.ops.delete(pb, geom=[v for v in pb.verts if not v.link_faces], context='VERTS')
+        # tepi potongan dirapikan: titik yang berdempet disatukan, lalu garisnya diluruskan
+        bmesh.ops.remove_doubles(pb, verts=[v for v in pb.verts if v.is_boundary], dist=7)
+        for _ in range(4):
+            new_co = {v: sum(((e.other_vert(v).co) for e in v.link_edges if e.is_boundary), Vector()) / 2 for v in pb.verts if v.is_boundary and sum(e.is_boundary for e in v.link_edges) == 2}
+            for v, co in new_co.items(): v.co = v.co.lerp(co, .5)
         pb.to_mesh(got); pb.free(); bm.from_mesh(got)
         bpy.data.objects.remove(tmp)
     new = bpy.data.meshes.new(f'{look}-{k}'); ob = bpy.data.objects.new(new.name, new); bpy.context.collection.objects.link(ob)
+    # pundak ditekan sampai siluet foto, jadi kainnya tetap tertutup dari samping
+    sil = np.array(P['sil'], float); a0, a1 = P['tips']
+    for v in bm.verts:
+        x = v.co.x
+        if (x < a0 or x > a1) and abs(x - CX) < 250 and -v.co.y < arm:
+            up = np.interp(x, np.arange(len(sil)), sil) + 3 + v.co.y
+            if up > 0: v.co.y -= min(up, 70)
     # tepi dilipat ke dalam supaya kainnya terlihat punya tebal
     bm.normal_update()
     for depth_in in (6, 16):
@@ -132,7 +144,7 @@ def garment(look, k, slot):
     pos = np.array([v.co[:] for v in bm.verts]); idx = np.array([[v.index for v in f.verts] for f in bm.faces], np.uint16)
     pos[:, 0] -= CX; pos[:, 1] += top
     assert len(pos) < 65536
-    (root / f'{look}-m{k}.bin').write_bytes(np.array([len(pos), idx.size, top, hem], np.uint32).tobytes() + np.round(pos * 8).astype(np.int16).tobytes() + (b'\0\0' if len(pos) % 2 else b'') + idx.tobytes())
+    (root / f'{look}-m{k}.bin').write_bytes(np.array([len(pos), idx.size, top, P['tips'][0] | P['tips'][1] << 16], np.uint32).tobytes() + np.round(pos * 8).astype(np.int16).tobytes() + (b'\0\0' if len(pos) % 2 else b'') + idx.tobytes())
     bm.to_mesh(new); bm.free(); ob.scale = (.001,) * 3; ob.rotation_euler = (math.pi / 2, 0, 0); ob.location = (slot % 5 * 1.1, 0, -(slot // 5) * 1.7); ob.select_set(False)
     print('BAJU', look, k, 'titik', len(pos), 'potongan', len(tubes), 'arm', arm, 'x', pos[:, 0].min().round(), pos[:, 0].max().round())
 

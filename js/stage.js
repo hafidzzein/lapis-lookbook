@@ -26,7 +26,41 @@ export function initStage(root, { looks, store, bag, onBagChange }) {
   $('sizes').innerHTML = SIZES.map(s =>
     `<label class="size"><input type="radio" name="size" value="${s}"${s === 'M' ? ' checked' : ''}><span>${s}</span></label>`).join('');
 
+  // Panggung bundar: semua orang berdiri melingkar, dan lingkarannya berputar sampai yang dipilih ada di depan
+  const calm = matchMedia('(prefers-reduced-motion: reduce)');
+  const ring = { at: store.get(), to: store.get(), v: 0, raf: 0, last: 0, held: false };
+  function placeRing() {
+    models.forEach((m, i) => {
+      const a = (i - ring.at) / looks.length * 2 * Math.PI, back = (1 - Math.cos(a)) / 2;
+      m.style.setProperty('--x', (Math.sin(a) * 35).toFixed(3));
+      m.style.setProperty('--y', (back * -5).toFixed(3));
+      m.style.setProperty('--s', (1 - back * 0.42).toFixed(4));
+      m.style.setProperty('--o', (1 - back * 0.72).toFixed(3));
+      m.style.setProperty('--depth', (back * 1.8 - 1.2).toFixed(3));
+      m.style.zIndex = Math.round(5 - back * 4);
+    });
+  }
+  function turnRing(now) {
+    const dt = Math.min(0.05, (now - ring.last) / 1000);
+    ring.last = now;
+    for (let t = 0; t < dt; t += 1 / 240) {
+      ring.v += (52 * (ring.to - ring.at) - 13.6 * ring.v) / 240;
+      ring.at += ring.v / 240;
+    }
+    const done = Math.abs(ring.to - ring.at) < 0.0008 && Math.abs(ring.v) < 0.004;
+    if (done) { ring.at = ring.to; ring.v = 0; }
+    placeRing();
+    ring.raf = done || ring.held ? 0 : requestAnimationFrame(turnRing);
+  }
+  function spinTo(index) {
+    const n = looks.length, d = (((index - ring.to) % n) + n) % n;
+    ring.to += d > half ? d - n : d;               // selalu lewat jalan terdekat
+    if (calm.matches) { ring.at = ring.to; placeRing(); return; }
+    if (!ring.raf) { ring.last = performance.now(); ring.raf = requestAnimationFrame(turnRing); }
+  }
+
   function render(active) {
+    spinTo(active);
     const look = looks[active];
     const css = document.documentElement.style;
     Object.entries(look.theme).forEach(([k, v]) => css.setProperty(`--${k}`, v));
@@ -34,15 +68,7 @@ export function initStage(root, { looks, store, bag, onBagChange }) {
 
     models.forEach((m, i) => {
       const pos = ((i - active + half + looks.length) % looks.length) - half;
-      // Yang pindah dari ujung ke ujung tidak meluncur melintasi panggung: hilang, lalu muncul pelan di sisi lain
-      const across = Math.abs(pos - m.dataset.pos) > half;
-      if (across) m.style.transition = 'none';
       m.dataset.pos = pos;
-      if (across) {
-        m.offsetWidth;
-        m.style.transition = '';
-        m.animate([{ opacity: 0 }, {}], { duration: 600, easing: 'ease-out' });
-      }
       m.setAttribute('aria-label', pos ? `Pilih look ${looks[i].name}` : `Look ${looks[i].name}, sedang dipilih`);
       m.setAttribute('aria-pressed', String(!pos));
     });
@@ -103,17 +129,29 @@ export function initStage(root, { looks, store, bag, onBagChange }) {
   store.subscribe(hideLens);
 
   let startX = null;
+  const release = () => { if (ring.held) { ring.held = false; spinTo(store.get()); } };
   track.addEventListener('pointerdown', e => { startX = e.clientX; dragged = false; });
+  window.addEventListener('pointermove', e => {
+    const dx = startX === null ? 0 : e.clientX - startX;
+    if (calm.matches || (!ring.held && Math.abs(dx) < 8)) return;
+    if (startX === null) return;
+    // lingkaran ikut jari atau mouse selama ditahan
+    ring.held = true;
+    ring.v = 0;
+    ring.at = ring.to - Math.max(-1.3, Math.min(1.3, dx / (track.clientWidth * 0.34)));
+    placeRing();
+  });
   window.addEventListener('pointerup', e => {
     if (startX === null) return;
     const dx = e.clientX - startX;
     startX = null;
+    release();
     if (Math.abs(dx) < SWIPE) return;
     dragged = true;
     dx < 0 ? store.next() : store.prev();
     setTimeout(() => { dragged = false; });
   });
-  window.addEventListener('pointercancel', () => { startX = null; });
+  window.addEventListener('pointercancel', () => { startX = null; release(); });
 
   window.addEventListener('keydown', e => {
     if (e.target.closest?.('input') || e.altKey || e.ctrlKey || e.metaKey) return;
@@ -124,6 +162,7 @@ export function initStage(root, { looks, store, bag, onBagChange }) {
   });
 
   store.subscribe(render);
+  placeRing();
   render(store.get());
 
   // Model hidup menggantikan foto diam begitu siap; kalau gagal, fotonya tetap tampil

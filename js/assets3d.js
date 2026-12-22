@@ -25,16 +25,26 @@ export const loadImage = src => new Promise((ok, no) => {
   i.src = src;
 });
 
-// Baju dari Blender: jumlah titik, jumlah indeks, baris bahu, baris ujung bawah, lalu posisi (1/8 piksel foto) dan segitiga
+// Kain untuk baju 3D, dibuka di latar belakang supaya animasi lain tidak tersendat
+export async function loadCloth(src, small = false) {
+  const r = await fetch(src);
+  if (!r.ok) throw new Error(`Gagal memuat ${src}`);
+  return createImageBitmap(await r.blob(), {
+    imageOrientation: 'flipY', premultiplyAlpha: 'none', colorSpaceConversion: 'none',
+    ...(small && { resizeWidth: 504, resizeHeight: 930, resizeQuality: 'high' }),
+  });
+}
+
+// Baju dari Blender: jumlah titik, jumlah indeks, baris bahu, letak dua ujung kerah, lalu posisi (1/8 piksel foto) dan segitiga
 export async function loadMesh(src) {
   const r = await fetch(src);
   if (!r.ok) throw new Error(`Gagal memuat ${src}`);
-  const buf = await r.arrayBuffer(), [n, m, top] = new Uint32Array(buf, 0, 4);
+  const buf = await r.arrayBuffer(), [n, m, top, neck] = new Uint32Array(buf, 0, 4);
   const raw = new Int16Array(buf, 16, n * 3), pos = new Float32Array(n * 3);
   let low = 0, wide = 0;
   for (let i = 0; i < pos.length; i++) pos[i] = raw[i] / 8;
   for (let i = 0; i < pos.length; i += 3) { low = Math.min(low, pos[i + 1]); wide = Math.max(wide, Math.abs(pos[i])); }
-  return { pos, index: new Uint16Array(buf, 16 + Math.ceil(n * 6 / 4) * 4, m), top, len: -low, wide: wide * 2 };
+  return { pos, index: new Uint16Array(buf, 16 + Math.ceil(n * 6 / 4) * 4, m), top, neck: [neck & 0xffff, neck >>> 16], len: -low, wide: wide * 2 };
 }
 
 // R/G = kedalaman 16 bit, B = topeng

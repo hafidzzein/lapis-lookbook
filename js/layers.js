@@ -74,7 +74,10 @@ export function initLayers(root, { looks, store }) {
         if (dead) return;
         scene = s;
         scene.canvas.addEventListener('webglcontextlost', stop);
-        unsubscribe = store.subscribe(i => scene.setLook(looks[i]).catch(stop));
+        // Baju diganti setelah panggung bundar di atas selesai berputar, supaya putarannya mulus
+        let wait;
+        const off = store.subscribe(i => { clearTimeout(wait); scene.hide(); wait = setTimeout(() => scene.setLook(looks[i]).catch(stop), root.getBoundingClientRect().top < innerHeight * 0.5 ? 0 : 1000); });
+        unsubscribe = () => { clearTimeout(wait); off(); };
         await scene.setLook(looks[store.get()]);
         startPeople();
         addEventListener('scroll', activate, { passive: true });

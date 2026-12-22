@@ -1,5 +1,5 @@
 // Panggung lapisan: tiga baju kain yang disusun, dipecah, dan bisa diputar penuh dengan jari atau mouse.
-import { keepSmooth, BOX, clamp, isLight, loadImage, loadMesh, loadThree } from './assets3d.js';
+import { keepSmooth, BOX, clamp, isLight, loadCloth, loadMesh, loadThree } from './assets3d.js';
 import { buildCloth } from './cloth.js';
 
 const UNIT = 1 / 400;                 // piksel foto -> satuan adegan
@@ -34,7 +34,7 @@ export async function createScene(host) {
     root.visible = false;                       // jangan tampilkan baju lama di bawah nama look baru
     let files;
     try {
-      files = await Promise.all(look.fronts.flatMap((f, i) => [loadImage(f), loadImage(look.backs[i]), loadMesh(look.meshes[i])]));
+      files = await Promise.all(look.fronts.flatMap((f, i) => [loadCloth(f, isLight()), loadCloth(look.backs[i]), loadMesh(look.meshes[i])]));
     } catch (e) {
       if (mine === token) throw e;
     }
@@ -43,7 +43,7 @@ export async function createScene(host) {
     rim.color.set(look.theme.accent).lerp(new T.Color('#fff'), 0.45);
     parts = look.items.map((item, i) => {
       const shape = files[i * 3 + 2];
-      const cloth = buildCloth(T, { photo: files[i * 3], back: files[i * 3 + 1], mesh: shape, hex: item.hex, light: isLight() });
+      const cloth = buildCloth(T, { photo: files[i * 3], back: files[i * 3 + 1], mesh: shape, hex: item.hex });
       const mesh = new T.Group();
       cloth.group.scale.setScalar(UNIT);
       cloth.group.position.y = (BOX.cy - shape.top) * UNIT;
@@ -158,5 +158,6 @@ export async function createScene(host) {
   }).observe(host);
   resize();
   const reset = () => { state.forEach((s, i) => Object.assign(s, makeState(i))); group.ry = 0; };
-  return { state, group, setLook, reset, canvas: renderer.domElement };
+  const hide = () => { token++; root.visible = false; };
+  return { state, group, setLook, hide, reset, canvas: renderer.domElement };
 }

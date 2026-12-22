@@ -52,13 +52,9 @@ main.is-jumping { opacity: 0; }
 .word { position: absolute; inset: auto 0 44%; text-align: center; font: 700 25cqw/.8 var(--display); letter-spacing: -.05em; color: color-mix(in srgb, var(--ink) 13%, transparent); pointer-events: none; white-space: nowrap; }
 .track { --px: 0; position: absolute; inset: 84px 0 76px; z-index: 1; touch-action: pan-y; user-select: none; cursor: grab; }
 .track:active { cursor: grabbing; }
-.model { --x: 0; --s: 1; --depth: -1.2; position: absolute; bottom: 0; left: 50%; height: 100%; aspect-ratio: 9 / 16; transform: translateX(calc(-50% + (var(--x) + var(--px) * var(--depth)) * 1cqw)) scale(var(--s)); transform-origin: 50% 100%; transition: transform .8s var(--ease), opacity .6s ease; }
+.model { --x: 0; --y: 0; --s: 1; --o: 1; --depth: -1.2; position: absolute; bottom: 0; left: 50%; height: 100%; aspect-ratio: 9 / 16; opacity: var(--o); transform: translate(calc(-50% + (var(--x) + var(--px) * var(--depth)) * 1cqw), calc(var(--y) * 1%)) scale(var(--s)); transform-origin: 50% 100%; }
 .stage { container-type: inline-size; }
-.model[data-pos='0'] { z-index: 5; cursor: inherit; }
-.model[data-pos='1'] { --x: 24; --s: .8; --depth: -.4; z-index: 3; opacity: .72; }
-.model[data-pos='-1'] { --x: -24; --s: .8; --depth: -.4; z-index: 3; opacity: .72; }
-.model[data-pos='2'] { --x: 40; --s: .62; --depth: .6; z-index: 2; opacity: .34; }
-.model[data-pos='-2'] { --x: -40; --s: .62; --depth: .6; z-index: 2; opacity: .34; }
+.model[data-pos='0'] { cursor: inherit; }
 .model:not([data-pos='0']):hover { opacity: 1; }
 .figure { display: block; width: 100%; height: 100%; }
 .figure > * { display: block; width: 100%; height: 100%; object-fit: contain; object-position: 50% 100%; }
@@ -177,8 +173,6 @@ footer { display: flex; flex-wrap: wrap; justify-content: space-between; align-i
   .track { inset: 16px 0 76px; }
   .hero h1 br { display: inline; }
   .word { bottom: 38%; }
-  .model[data-pos='1'] { --x: 33; } .model[data-pos='-1'] { --x: -33; }
-  .model[data-pos='2'] { --x: 50; } .model[data-pos='-2'] { --x: -50; }
   .panel { margin-top: 20px; }
   .steps { grid-template-columns: 1fr; }
   .is-3d h2 { max-width: none; top: calc(var(--header) + 16px); }

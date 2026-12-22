@@ -1,5 +1,5 @@
 // Rak 3D: tiap baju punya volume dari peta kedalaman, dan kain bagian bawah menyusul gerakan gantungannya.
-import { keepSmooth, BOX, clamp, loadImage, loadMesh, loadThree } from './assets3d.js';
+import { keepSmooth, BOX, clamp, loadCloth, loadMesh, loadThree } from './assets3d.js';
 import { buildCloth } from './cloth.js';
 
 const FOV = 20, SIDE = 1.16, STEP = 1 / 120;      // SIDE: sudut baju saat menyamping (radian)
@@ -27,7 +27,7 @@ export async function createRail(host, { items, light, onMove }) {
   const hookGeo = tube([[0, 50, 0], [0, 96, 0], [10, 112, 0], [26, 128, 0], [24, 156, 0], [0, 168, 0], [-23, 156, 0], [-26, 140, 0]], 3.6, 40);
 
   function build(item, photo, back, mesh) {
-    const { group: cloth, uniforms } = buildCloth(T, { photo, back, mesh, hex: item.hex, light });
+    const { group: cloth, uniforms } = buildCloth(T, { photo, back, mesh, hex: item.hex });
     // Bayangan di dinding: titik-titik baju digambar kecil lalu diperbesar, jadi lembut dengan sendirinya
     const soft = document.createElement('canvas');
     soft.width = 34; soft.height = 58;
@@ -52,7 +52,7 @@ export async function createRail(host, { items, light, onMove }) {
 
   const parts = new Map();
   await Promise.all(items.map(async item => {
-    const [photo, back, mesh] = await Promise.all([loadImage(item.photo), loadImage(item.back), loadMesh(item.mesh)]);
+    const [photo, back, mesh] = await Promise.all([loadCloth(item.photo, light), loadCloth(item.back), loadMesh(item.mesh)]);
     await new Promise(r => setTimeout(r));       // beri napas supaya halaman tidak tersendat
     parts.set(item.key, build(item, photo, back, mesh));
   }));

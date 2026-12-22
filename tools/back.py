@@ -54,6 +54,9 @@ for k in (1, 2, 3):
     # bayangan lembut + lipatan halus di punggung
     folds = cv2.GaussianBlur(rng.normal(size=(H, W)).astype(np.float32), (0, 0), sigmaX=22, sigmaY=80); folds /= folds.std()
     shade = (.8 + .2 * np.clip(puff * 1.25, 0, 1)) * (1 + .028 * folds)
+    if k == 1:                                                # kemeja: terangnya rata sampai ujung bawah
+        shade = .98 * (1 + .028 * folds)
+        lum = cv2.GaussianBlur(syn.mean(2).astype(np.float32), (0, 0), 70); syn = np.clip(syn * (np.percentile(lum[top + 100:bot], 80) / np.maximum(lum, 1))[..., None], 0, 255)
     syn = syn * shade[..., None]
     torso = np.clip((xx - 150) / 46, 0, 1) * np.clip((674 - xx) / 46, 0, 1)
     if k == 3 and look == 'senja': torso = np.where(yy > 1000, 1, torso)

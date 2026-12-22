@@ -26,29 +26,38 @@ const FABRIC = `
   float row = uTop + 200.0 + abs(-vRest.y - 200.0);          // lewati garis kerah di tekstur punggung
   vec3 side = texture2D(uCloth, vec2(0.36 + vRest.z / ${BOX.w}.0, 1.0 - row / ${BOX.h}.0)).rgb;
   vec3 skin = mix(mix(texture2D(uCloth, at).rgb, f.rgb, smoothstep(-0.12, 0.12, n.z) * smoothstep(-4.0, 4.0, vRest.z)), side, smoothstep(0.66, 0.94, abs(n.x)));
+  float edge = f.a;
+  if (vRest.z <= 4.0) {
+    float u = (2.0 * vRest.x - uNeck.x - uNeck.y) / (uNeck.y - uNeck.x);
+    if (abs(u) < 1.0) edge = clamp(0.5 + (-17.0 - 15.0 * (1.0 - u * u) - vRest.y) / 32.0, 0.0, 1.0);
+    else edge = 1.0;
+  }
+  if (gl_FrontFacing) {                                      // lipatan kain di pinggir kerah dan bukaan
+    float rim = (edge - 0.5) * 32.0;
+    skin *= mix(0.62, 1.0, smoothstep(0.5, 3.6, rim)) + 0.1 * smoothstep(3.0, 5.0, rim) * (1.0 - smoothstep(5.0, 10.0, rim));
+  }
   diffuseColor.rgb *= gl_FrontFacing ? skin : uLining;
-  if (vRest.z > 4.0) diffuseColor.a *= f.a; }`;
+  // bagian depan mengikuti bukaan di foto; tengkuk dipotong dengan lengkung halus dan di luar kerah mengikuti siluet
+  diffuseColor.a *= edge; }`;
 
-const shrink = (img, w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').drawImage(img, 0, 0, w, h); return c; };
-
-export function buildCloth(T, { photo, back, mesh, hex, light = false }) {
-  const texture = src => { const t = new T.Texture(src); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; t.needsUpdate = true; return t; };
-  const front = texture(light ? shrink(photo, 504, 930) : photo), cloth = texture(back);
+export function buildCloth(T, { photo, back, mesh, hex }) {
+  const texture = src => { const t = new T.Texture(src); t.flipY = false; t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; t.needsUpdate = true; return t; };
+  const front = texture(photo), cloth = texture(back);
   const uniforms = {
     uTwist: { value: 0 }, uTime: { value: 0 }, uRipple: { value: 5 }, uBend: { value: new T.Vector2() }, uLen: { value: mesh.len },
-    uFront: { value: front }, uCloth: { value: cloth }, uLining: { value: new T.Color(hex).multiplyScalar(0.22) }, uTop: { value: mesh.top },
+    uFront: { value: front }, uCloth: { value: cloth }, uLining: { value: new T.Color(hex).multiplyScalar(0.22) }, uTop: { value: mesh.top }, uNeck: { value: new T.Vector2(mesh.neck[0] - BOX.cx, mesh.neck[1] - BOX.cx) },
   };
   const geo = new T.BufferGeometry();
   geo.setAttribute('position', new T.BufferAttribute(mesh.pos, 3));
   geo.setIndex(new T.BufferAttribute(mesh.index, 1));
   geo.computeVertexNormals();
-  const mat = new T.MeshStandardMaterial({ roughness: 0.92, alphaTest: 0.45, alphaToCoverage: true, side: T.DoubleSide });
+  const mat = new T.MeshStandardMaterial({ roughness: 0.92, alphaTest: 0.5, alphaToCoverage: true, side: T.DoubleSide });
   mat.customProgramCacheKey = () => 'kain';
   mat.onBeforeCompile = s => {
     Object.assign(s.uniforms, uniforms);
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>${HEAD}`)
       .replace('#include <beginnormal_vertex>', NORMAL).replace('#include <begin_vertex>', VERTEX);
-    s.fragmentShader = `uniform sampler2D uFront, uCloth; uniform vec3 uLining; uniform float uTop; varying vec3 vRest, vRestN;\n${s.fragmentShader}`.replace('#include <map_fragment>', FABRIC);
+    s.fragmentShader = `uniform sampler2D uFront, uCloth; uniform vec3 uLining; uniform float uTop; uniform vec2 uNeck; varying vec3 vRest, vRestN;\n${s.fragmentShader}`.replace('#include <map_fragment>', FABRIC);
   };
   const group = new T.Group(), body = new T.Mesh(geo, mat);
   body.frustumCulled = false;
