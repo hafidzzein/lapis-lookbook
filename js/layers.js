@@ -36,7 +36,7 @@ export function initLayers(root, { looks, store }) {
       figs[i].replaceChildren(renderFigure(look, i + 1, { lazy: true }));
       caps[i].innerHTML = `<p class="cap-label">${LABELS[i]}</p><h3>${item.name}</h3><p>${item.material}</p>`;
     });
-    const fig = renderFigure(look, 3, { lazy: true });
+    const fig = renderFigure(look, 3, { lazy: true, src: look.pose });
     $('final').replaceChildren(fig, ...(people ? [people.canvas] : []));
     people?.show([slot(fig, look)]).catch(() => people?.destroy());
   }

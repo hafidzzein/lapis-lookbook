@@ -3,7 +3,7 @@
 import { keepSmooth, loadImage, loadThree } from './assets3d.js';
 
 const W = 900, H = 620, NEAR = 60, FAR = -760, MID = -210;      // NEAR dan FAR sama dengan di shoe_depth.py
-const NX = 150, NY = 104, PITCH = 25 * Math.PI / 180, LEFT = -0.44, RIGHT = 0.36, STEP = 1 / 120, FOV = 18;
+const NX = 150, NY = 104, PITCH = 25 * Math.PI / 180, LEFT = -0.44, RIGHT = 0.3, STEP = 1 / 120, FOV = 18;
 
 const limit = v => Math.max(LEFT, Math.min(RIGHT, v));
 

@@ -140,7 +140,7 @@ export function initCollection(root, { looks, store, bag, wear }) {
   scroller.addEventListener('dragstart', e => e.preventDefault());
   scroller.addEventListener('click', e => {
     if (moved) return;
-    if (e.detail === 0) return openPiece(active);
+    if (e.detail === 0) return openPiece(Math.max(0, pegs.findIndex(p => p.contains(e.target))));      // keyboard dan pembaca layar
     const i = hit(e.clientX);
     if (i === before) openPiece(i); else activate(i, true);
   });

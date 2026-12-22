@@ -34,6 +34,12 @@ def job(name):
     n, lb, st, _ = cv2.connectedComponentsWithStats(dark)
     floor = np.isin(lb, [i for i in range(1, n) if st[i, 4] > 400 and rim[lb == i].any()]).astype(np.uint8)
     a = np.where(cv2.dilate(floor, np.ones((7, 7))) > 0, 0, a)
+    # serpihan bayangan yang menempel di bawah sol
+    crumb = ((im[..., :3].max(2) < {'gum': 34, 'runner': 60}.get(name, 74)) & (a > 20)).astype(np.uint8)
+    for _ in range(3):
+        rim = cv2.dilate((a < 20).astype(np.uint8), np.ones((7, 7)))
+        low = np.where(crumb.any(0) & (a > 20).any(0), a.shape[0] - np.argmax((a > 20)[::-1], 0), 0)
+        a = np.where((crumb > 0) & (rim > 0) & (np.arange(a.shape[0])[:, None] > low[None] - 26), 0, a)
     n, lb, st, _ = cv2.connectedComponentsWithStats((a > 100).astype(np.uint8))
     a = a * cv2.dilate((lb == 1 + np.argmax(st[1:, 4])).astype(np.uint8), np.ones((3, 3)))
     a = np.minimum(a, cv2.GaussianBlur(a.astype(np.float32), (0, 0), 1.5) * 1.15)
@@ -54,7 +60,7 @@ def job(name):
         rear = np.where(xx > 285, 9999, rear)
         sole = lambda d: np.maximum(below(front + d), below(rear + d) * (1 - below(over)))
         # sol gum: tepinya dibaca dari warna cokelatnya, garisnya hanya pagar
-        m *= 1 - (np.maximum(sole(-14) * ramp(v[..., 2], 19, 27), below(front + 8), below(rear + 8) * (xx < 185)) if name == 'gum' else sole(0))
+        m *= 1 - (np.maximum.reduce([sole(-14) * ramp(v[..., 2], 19, 27), below(front + 14), below(rear + 16) * (xx < 185)]) if name == 'gum' else sole(0))
     save = lambda tail, c: Image.fromarray(np.dstack([c, a]).round().clip(0, 255).astype(np.uint8)).save(out / f'{name}{tail}.webp', quality=88, method=5)
     save('', rgb)
     hexa, power = TO[name]

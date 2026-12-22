@@ -17,7 +17,7 @@ Bagian baru **Susun Setelan** di halaman utama, di antara Lookbook dan Lapisan, 
 ```
 
 - Pilih model dulu (perempuan atau laki-laki); setelan yang dipilih tetap terbawa saat model diganti.
-- Gayanya streetwear dan sporty, bukan klasik (permintaan pemilik). Usulan daftar, masing-masing 2 warna, tanpa logo merek:
+- Gayanya streetwear dan sporty, bukan klasik (permintaan pemilik). Usulan daftar, masing-masing 2 warna, tanpa logo merek asli. Semua barang memakai logo milik sendiri, LAYERS (tiga huruf L bertumpuk, `assets/logo/layers.svg`), dicap oleh `tools/brand.py`:
   - Atasan baru: Boxy Tee, Oversized Hoodie, Track Jacket, Bomber Jacket, Varsity Jacket.
   - Kemeja hanya badan sementara untuk memotong celana dan sepatu, tidak menjadi pilihan atasan. Sweater dan luaran lama juga tidak dimasukkan.
   - Padanan harus nyambung (permintaan pemilik): setelan awal dan tombol "Pilihkan setelan" memakai paduan yang sudah dikurasi, misalnya track pants dengan kaos atau track jacket, bukan kemeja.

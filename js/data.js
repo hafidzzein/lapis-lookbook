@@ -1,12 +1,12 @@
 const files = (id, kind, ext) => [1, 2, 3].map(n => `assets/img/${id}-${kind}${n}.${ext}`);
 
-// Ukuran tiap baju di fotonya, dalam piksel foto: [garis bahu, panjang, lebar], dan letak ujung lengan baju luar.
+// Ukuran tiap baju di fotonya, dalam piksel foto: [garis bahu, panjang, lebar, baris teratas foto raknya], dan letak ujung lengan baju luar.
 const CUTS = {
-  senja: { pieces: [[125, 853, 689], [139, 842, 683], [116, 1415, 722]], cuff: [-320, -825] },
-  malam: { pieces: [[38, 897, 777], [70, 882, 765], [30, 926, 788]], cuff: [-330, -875] },
-  kabut: { pieces: [[94, 876, 711], [119, 747, 467], [99, 937, 710]], cuff: [-315, -800] },
-  tanah: { pieces: [[57, 894, 775], [79, 877, 781], [55, 913, 786]], cuff: [-330, -865] },
-  lumut: { pieces: [[139, 839, 711], [147, 837, 714], [108, 923, 727]], cuff: [-315, -835] },
+  senja: { pieces: [[125, 853, 689, 121], [139, 842, 683, 129], [116, 1415, 722, 113]], cuff: [-320, -825] },
+  malam: { pieces: [[38, 897, 777, 38], [70, 882, 765, 70], [30, 926, 788, 30]], cuff: [-330, -875] },
+  kabut: { pieces: [[94, 876, 711, 94], [119, 747, 467, 117], [99, 937, 710, 98]], cuff: [-315, -800] },
+  tanah: { pieces: [[57, 894, 775, 55], [79, 877, 781, 78], [55, 913, 786, 51]], cuff: [-330, -865] },
+  lumut: { pieces: [[139, 839, 711, 138], [147, 837, 714, 145], [108, 923, 727, 108]], cuff: [-315, -835] },
 };
 
 // pose = orang bergaya santai di Lookbook (tools/pose.py), images = model berdiri tegak, fronts/backs = kain depan dan punggung, meshes = bentuk baju dari Blender (lights = versi ringannya), hangs = foto baju di rak, opens = sama tapi bukaannya tembus pandang,

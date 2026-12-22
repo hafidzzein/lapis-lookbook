@@ -18,9 +18,9 @@ export function createFlat(host, { state, view }) {
     const cam = frame(look.cuts, view, w / h), px = h / (VIEW * cam.d);      // piksel layar per satuan adegan
     box.style.transform = `perspective(1600px) rotateY(${(view.ry * 24).toFixed(2)}deg)`;
     imgs.forEach((img, i) => {
-      const s = state[i], [top, len] = look.cuts.pieces[i], high = img.naturalHeight / (img.naturalWidth || 1) * BOX.w || 1;
+      const s = state[i], rise = look.cuts.pieces[i][3], high = img.naturalHeight / (img.naturalWidth || 1) * BOX.w || 1;
       const k = UNIT * px * (s.slim + (1 - s.slim) * 0.4), x = w / 2 - cam.x * px, y = h / 2 - (s.y - cam.y) * px;
-      const up = (top + len - high - BOX.cy) * k;                                  // foto rak dipotong tepat di atas dan bawah baju
+      const up = (rise - BOX.cy) * k;
       const seen = s.dim > 0.01 && y + up < h && y + up + high * k > 0;
       img.style.visibility = seen ? 'visible' : 'hidden';
       if (!seen) return;

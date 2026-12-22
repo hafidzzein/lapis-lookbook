@@ -78,6 +78,13 @@ def job(task):
                 half[y, l + r - x0] = wide[y, int(r - w * .30 + (x0 - l - w * .30) * .9)]
     split = next((q[0] for q in rows if q[0] > TOP + 200 and len(q[1]) > 1), rows[-1][0])           # selangkangan
     back += (half - back) * np.clip((split - 6 - yy) / 60, 0, 1)[..., None]
+    # cahaya kiri dan kanan berbeda: disamakan di jahitan tengah, lalu memudar ke samping
+    seam = {y: (p[0][0] + p[-1][1]) // 2 for y, p in rows if p and y < split}
+    ys = np.array(sorted(seam)); mid = np.interp(np.arange(H), ys, [seam[y] for y in ys]).astype(int)
+    gap = np.float32([back[y, mid[y] + 3:mid[y] + 19].mean(0) - back[y, mid[y] - 18:mid[y] - 2].mean(0) for y in range(H)])
+    gap = cv2.GaussianBlur(gap[:, None], (0, 0), 9)[:, 0] * np.clip((split - np.arange(H)) / 40, 0, 1)[:, None]
+    far = xx - mid[:, None]
+    back = np.clip(back - gap[:, None] * (np.where(far > 0, .5, -.5) * np.exp(-(far / 60.) ** 2))[..., None], 0, 255)
     folder.mkdir(exist_ok=True); (folder / f'{name}.json').write_text(json.dumps(rows))
     v, al = lab(wide), np.full((H, W), 255, np.uint8)
     m = np.ones((H, W), np.float32)

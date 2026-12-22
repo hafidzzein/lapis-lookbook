@@ -31,7 +31,8 @@ a { color: inherit; text-underline-offset: .3em; }
 /* Header */
 .site-header { position: sticky; top: 0; z-index: 20; height: var(--header); padding: 0 var(--pad); display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; background: var(--bg); }
 .site-header .brand { padding: 12px 0; justify-self: start; }
-.brand { font: 700 1.35rem/1 var(--display); letter-spacing: .02em; text-decoration: none; }
+.brand { font: 700 1.35rem/1 var(--display); letter-spacing: .02em; text-decoration: none; display: inline-flex; align-items: center; gap: .5em; }
+.logo { width: .95em; height: .95em; fill: currentColor; }
 nav { display: flex; gap: clamp(4px, 2vw, 24px); }
 nav a { padding: 12px 8px; text-decoration: none; font-weight: 500; }
 nav a:hover { text-decoration: underline; }
@@ -229,7 +230,7 @@ body:has(.piece[open]) { overflow: hidden; }
 
 /* Penutup */
 .closing { padding: clamp(80px, 12vw, 160px) var(--pad); background: var(--panel); display: grid; justify-items: start; gap: 36px; }
-.closing p { font: 600 clamp(2.1rem, 6vw, 5.5rem)/1.05 var(--display); letter-spacing: -.03em; }
+.closing p { font: 600 clamp(2.1rem, 6vw, 5.5rem)/1.05 var(--display); letter-spacing: -.03em; text-wrap: balance; }
 footer { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px 32px; padding: 32px var(--pad); }
 
 @media (max-width: 900px) {
@@ -308,6 +309,7 @@ footer { display: flex; flex-wrap: wrap; justify-content: space-between; align-i
 /* Tas */
 a.bag { min-width: 44px; min-height: 44px; justify-content: center; text-decoration: none; transform-origin: 50% 50%; }
 .piece-bag { position: absolute; z-index: 3; top: 20px; right: calc(var(--pad) + 100px); }
+@media (max-width: 900px) { .piece-bag { grid-area: auto; justify-self: start; right: auto; left: var(--pad); } .closing br { display: none; } }
 .flyer { position: fixed; top: 0; left: 0; z-index: 40; object-fit: contain; pointer-events: none; filter: drop-shadow(0 14px 18px rgb(0 0 0 / .3)); }
 .bag-page { min-height: calc(100svh - var(--header)); width: min(880px, 100%); margin: 0 auto; padding: 40px var(--pad) 80px; }
 .bag-page h1 { font-size: clamp(2.1rem, 4.4vw, 3.4rem); }

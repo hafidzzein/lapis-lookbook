@@ -47,7 +47,7 @@ export async function createPeople(host, { slots, looks, pull = 1, onLost }) {
   };
   // Ganti warna baju: orangnya sama, hanya fotonya yang ditukar
   async function recolor(look) {
-    const p = await cache.get(look.id), src = look.images[2];
+    const p = await cache.get(look.id), src = look.pose;
     if (!p || p.src === src) return;
     p.src = src;
     const map = await upload(await loadImage(src));
@@ -57,7 +57,7 @@ export async function createPeople(host, { slots, looks, pull = 1, onLost }) {
   }
   const load = look => {
     if (!cache.has(look.id)) cache.set(look.id, (async () => {
-      const [photo, map16] = await Promise.all([loadImage(look.images[2]), loadImage(look.body)]);
+      const [photo, map16] = await Promise.all([loadImage(look.pose), loadImage(look.body)]);
       const depth = readDepth(map16);
       const uniforms = Object.fromEntries(['uTurn', 'uLean', 'uBreath', 'uHip', 'uArm', 'uTime', 'uHem'].map(n => [n, { value: 0 }]));
       uniforms.uNeck = { value: FEET - look.figure.neck };
@@ -77,7 +77,7 @@ export async function createPeople(host, { slots, looks, pull = 1, onLost }) {
       const mesh = new T.Mesh(geo, mat);
       mesh.visible = false;
       scene.add(mesh);
-      return { src: look.images[2], mesh, mat, uniforms, seed: Math.random() * 20, turn: 0, vturn: 0, arm: 0, varm: 0, x: null, v: 0 };
+      return { src: look.pose, mesh, mat, uniforms, seed: Math.random() * 20, turn: 0, vturn: 0, arm: 0, varm: 0, x: null, v: 0 };
     })());
     return cache.get(look.id);
   };

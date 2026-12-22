@@ -36,7 +36,7 @@ def cloth(model, name, v, alpha):
         n, lb, st, _ = cv2.connectedComponentsWithStats(head)
         head = (lb == 1 + np.argmax(st[1:, 4])).astype(np.float32)
         if model == 'pria': head *= yy < CHIN[model]
-        if name == 'tee': head *= np.maximum(ramp(-L, -62, -34), yy < CHIN[model])      # krem di sela rambut
+        if name == 'tee': head *= np.maximum(ramp(-L, -40, -24), yy < CHIN[model])      # krem di sela rambut
         skin = ramp(a, 5, 9) * ramp(b, 4, 9) * ramp(L, 8, 16)
         if name == 'tee': skin = ramp(a, 7, 11) * ramp(b, 13, 18)
         # kuku dan garis tepi tangan ikut yang terdekat: kulit atau kain
@@ -47,7 +47,7 @@ def cloth(model, name, v, alpha):
         n, lb, st, _ = cv2.connectedComponentsWithStats(rest)
         rest = np.isin(lb, [k for k in range(1, n) if st[k, 4] > 2500])
         far = lambda mask: cv2.distanceTransform((~mask).astype(np.uint8), cv2.DIST_L2, 5)
-        skin = ramp(far(rest) - far(hand > 0), -1, 1)
+        skin = cv2.GaussianBlur(ramp(cv2.GaussianBlur(far(rest) - far(hand > 0), (0, 0), 1.6), -1.2, 1.2).astype(np.float32), (0, 0), .7)
         if name == 'hoodie' and model == 'wanita': head *= np.where(yy < 308, 1, np.where(yy > 366, 0, np.maximum(ramp(-L, -23, -15), skin)))      # tudung menutup sebagian rambut
         if name in ('trackjacket', 'varsity'): head *= 1 - ramp(-b, 3, 8)       # kerah biru di sela rambut
         m *= (1 - cv2.GaussianBlur(head, (0, 0), 1)) * (1 - skin)

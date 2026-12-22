@@ -112,6 +112,9 @@ def pants_and_shoes(model, name):
             x = int(x0 + (x1 - x0) * (y - y0) / (y1 - y0)); e = int(edge(y))
             if left and x < e: fill[y, x:e + 2] = True
             if not left and x > e: fill[y, e - 1:x] = True
+            # celah di antara jari juga menjadi kain
+            near = slice(max(0, min(x, e)), e + px(48)) if left else slice(e - px(48), max(x, e))
+            fill[y, near] |= ~pants[y, near]
     grow = cv2.dilate(fill.astype(np.uint8), np.ones((17, 17))) > 0
     patch = grow & (fill | pants)
     if patch.any():
@@ -158,7 +161,17 @@ def top(model, name):
     r, g, b = np.moveaxis(rgb, -1, 0)
     zone = yy > WAIST[model][0] - 10
     pink = np.clip(((r - g) / (r + 6) - .36) / .2, 0, 1) * np.clip((b - g) / (r + 6) / .08, 0, 1) * np.clip((r - 38) / 20, 0, 1) * zone
-    a = alpha * (1 - pink)
+    # celana pink di dalam bayangan manset jadi marun gelap; di bawah manset ada kulit, jadi tidak disentuh
+    cuff = (yy < WAIST[model][0] + 172) & (cv2.dilate((pink > .5).astype(np.uint8), np.ones((31, 31))) > 0)
+    maroon = np.clip(((r - g) / (r + 6) - .42) / .12, 0, 1) * np.clip((r - b - 4) / 8, 0, 1) * np.clip((r - 22) / 12, 0, 1) * (zone & cuff) * (name != 'varsity')
+    pink = np.maximum(pink, cv2.morphologyEx(maroon.astype(np.float32), cv2.MORPH_CLOSE, np.ones((5, 5))))
+    # celah sempit di antara manset dan pinggul: latar hijaunya masih utuh di foto asli
+    r0, g0, b0 = np.moveaxis(np.asarray(Image.open(raw / f'{model} {name}.jpeg').convert('RGB').resize((w, h))).astype(np.float32), -1, 0)
+    green = np.clip((g0 - np.maximum(r0, b0) - 10) / 22, 0, 1) * zone
+    a = alpha * (1 - pink) * (1 - green)
+    if (model, name) == ('wanita', 'varsity'):     # garis navy manset kiri yang tersinari pink bukan celana
+        ys, xs = slice(px(790), px(852)), slice(0, px(305))
+        a[ys, xs] = np.maximum(a[ys, xs], cv2.morphologyEx(a[ys, xs], cv2.MORPH_CLOSE, np.ones((px(14), 1))))
     a[yy > 985] = 0
     thin = cv2.morphologyEx((a > .5).astype(np.uint8), cv2.MORPH_OPEN, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (13, 13)))
     body = biggest(np.where(zone, thin, a > .5))   # sisa garis tepi celana foto ikut terbuang
@@ -171,6 +184,9 @@ def top(model, name):
     g2 = g2 + np.clip(r * .93 - g2, 0, None) * cream
     # bayangan tipis di bawah keliman, supaya atasannya tidak tampak ditempel
     shade = cv2.GaussianBlur(np.roll((a > .5).astype(np.float32), 9, 0), (0, 0), 7) * .38 * (pink > .3) * (yy < 985)
+    if (model, name) == ('wanita', 'trackjacket'):   # celah 2 piksel di sebelah manset kanan tetap berupa bayangan
+        gap = np.s_[px(788):px(816), px(586):px(600)]
+        shade[gap] = np.maximum(shade[gap], maroon[gap] * .75)
     shade = cv2.GaussianBlur(shade.astype(np.float32), (0, 0), 1.2) * (1 - a)
     al = a + shade
     col = np.dstack([r, g2, b2]) * (a / np.maximum(al, .004))[..., None]
