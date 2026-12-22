@@ -1,5 +1,6 @@
 """Periksa lapisan Susun Setelan di assets/img/susun. Keluar dengan kode 1 kalau ada yang salah.
-Pakai: check_layers.py [wanita|pria ...] [--sheet FOLDER]"""
+Pakai: check_layers.py [wanita|pria ...] [--sheet FOLDER] [--second]
+--second memeriksa warna kedua (hasil outfit_colors.py)."""
 import argparse, itertools, pathlib, sys
 import numpy as np
 from PIL import Image
@@ -50,11 +51,31 @@ def check(model, sheet):
             page.save(pathlib.Path(sheet) / f'{model}-{t}.png')
     return bad
 
+def check_second(model, sheet):
+    from outfit_colors import INDIGO, TO, goal_of, lab
+    bad = []
+    names = TOPS + PANTS + SHOES
+    page = Image.new('RGB', (300 * 13, 1066), '#D9C2A0')
+    for i, n in enumerate(names):
+        p = DIR / f'{model}-{n}-2.webp'
+        if not p.exists(): bad.append(f'{p.name}: belum ada'); continue
+        if p.stat().st_size > 150_000: bad.append(f'{p.name}: {p.stat().st_size} byte')
+        one, two = (np.asarray(Image.open(q).convert('RGBA')) for q in (DIR / f'{model}-{n}.webp', p))
+        if not np.array_equal(one[..., 3], two[..., 3]): bad.append(f'{p.name}: alpha berbeda'); continue
+        painted = (np.abs(one[..., :3].astype(int) - two[..., :3]).sum(-1) > 24) & (two[..., 3] > 250)
+        for pic, hexa in [(two, TO[n][0])] + ([(one, INDIGO[0])] if n == 'jeans' else []):
+            off = float(np.linalg.norm(np.median(lab(pic[..., :3])[painted if n != 'jeans' else two[..., 3] > 250], 0) - goal_of(hexa)))
+            if off > 12: bad.append(f'{model}-{n}: meleset {off:.1f} dari {hexa}')
+        for row, pic in enumerate((one, two)):
+            im = Image.fromarray(pic).resize((300, 533), Image.LANCZOS); page.paste(im, (i * 300, row * 533), im)
+    if sheet: page.save(pathlib.Path(sheet) / f'{model}-warna.png')
+    return bad
+
 if __name__ == '__main__':
     ap = argparse.ArgumentParser()
-    ap.add_argument('models', nargs='*'); ap.add_argument('--sheet')
+    ap.add_argument('models', nargs='*'); ap.add_argument('--sheet'); ap.add_argument('--second', action='store_true')
     o = ap.parse_args()
-    bad = [b for m in o.models or ['wanita', 'pria'] for b in check(m, o.sheet)]
+    bad = [b for m in o.models or ['wanita', 'pria'] for b in (check_second if o.second else check)(m, o.sheet)]
     print('\n'.join(bad[:40]) or 'Semua lapisan lulus.')
     if len(bad) > 40: print(f'... dan {len(bad) - 40} lagi')
     sys.exit(bool(bad))

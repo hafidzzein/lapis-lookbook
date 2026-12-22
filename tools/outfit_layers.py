@@ -106,7 +106,7 @@ def pants_and_shoes(model, name):
             x = int(x0 + (x1 - x0) * (y - y0) / (y1 - y0)); e = int(edge(y))
             if left and x < e: fill[y, x:e + 2] = True
             if not left and x > e: fill[y, e - 1:x] = True
-    grow = cv2.dilate(fill.astype(np.uint8), np.ones((7, 7))) > 0
+    grow = cv2.dilate(fill.astype(np.uint8), np.ones((17, 17))) > 0
     patch = grow & (fill | pants)
     if patch.any():
         ys = slice(y0 - 40, y1 + 40)
