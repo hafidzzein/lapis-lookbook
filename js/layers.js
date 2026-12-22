@@ -89,9 +89,17 @@ export function initLayers(root, { looks, store }) {
       flat.setLook(worn(store.get())).then(activate);
 
       // Baju diganti setelah panggung bundar di atas selesai berputar, supaya putarannya mulus
+      // Look bisa berganti sendiri di Lookbook: fotonya baru dimuat saat bagian ini benar-benar kelihatan
+      let inView = false, stale = null;
+      const view = new IntersectionObserver(([e]) => {
+        inView = e.isIntersecting;
+        if (inView && stale !== null) { const i = stale; stale = null; change(i); }
+      }, { rootMargin: '0px 0px -25% 0px' });
+      view.observe(root);
       const change = i => {
         clearTimeout(wait);
         solid?.hide();
+        if (!inView) { stale = i; return; }
         wait = setTimeout(() => { flat.setLook(worn(i)); if (near) prepare(); }, root.getBoundingClientRect().top < innerHeight * 0.5 ? 0 : 1000);
       };
       const off = store.subscribe(change), offTone = store.onTone(i => { if (i === store.get()) change(i); });
@@ -101,6 +109,7 @@ export function initLayers(root, { looks, store }) {
         off();
         offTone();
         seen.disconnect();
+        view.disconnect();
         removeEventListener('scroll', activate);
         tl?.scrollTrigger?.kill();
         tl?.kill();

@@ -138,6 +138,37 @@ export function initStage(root, { looks, store, bag }) {
   root.querySelector('[data-prev]').addEventListener('click', store.prev);
   root.querySelector('[data-next]').addEventListener('click', store.next);
 
+  // Putar sendiri, berhenti sebentar di tiap orang. Menunggu selama pengunjung sedang melihat-lihat atau memilih
+  function autoTurn() {
+    if (calm.matches) return;
+    const EVERY = 4000, TICK = 250, button = root.querySelector('[data-auto]'), stage = track.parentElement;
+    let quiet = 0, off = false, seen = false, over = 0;
+    button.hidden = false;
+    button.addEventListener('click', () => {
+      off = !off;
+      quiet = 0;
+      button.classList.toggle('is-off', off);
+      button.setAttribute('aria-label', off ? 'Jalankan putar otomatis' : 'Jeda putar otomatis');
+    });
+    [track, panel].forEach(el => {
+      el.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') over++; });
+      el.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') over = Math.max(0, over - 1); });
+    });
+    // Habis disentuh atau dipilih sendiri, diam lebih lama
+    const touched = () => { quiet = -EVERY; $('name').setAttribute('aria-live', 'polite'); };
+    ['pointerdown', 'keydown', 'change'].forEach(t => root.addEventListener(t, touched));
+    store.subscribe(() => { quiet = Math.min(quiet, 0); });
+    new IntersectionObserver(([e]) => { seen = e.intersectionRatio >= 0.6; }, { threshold: [0, 0.6] }).observe(stage);
+    setInterval(() => {
+      const keyboard = [...root.querySelectorAll(':focus-visible')].some(el => el !== button);
+      if (off || !seen || over || ring.held || keyboard || document.hidden) { quiet = Math.min(quiet, 0); return; }
+      if ((quiet += TICK) < EVERY) return;
+      quiet = 0;
+      $('name').setAttribute('aria-live', 'off');       // pergantian otomatis tidak perlu dibacakan
+      store.next();
+    }, TICK);
+  }
+
   // Kaca pembesar kain di model yang aktif
   const lens = root.querySelector('[data-lens]');
   const ZOOM = 2.6, hideLens = () => lens.classList.remove('is-on');
@@ -193,6 +224,7 @@ export function initStage(root, { looks, store, bag }) {
     if (e.key === 'ArrowLeft') store.prev();
   });
 
+  autoTurn();
   store.subscribe(render);
   placeRing();
   render(store.get());
