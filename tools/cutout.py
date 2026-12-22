@@ -7,8 +7,6 @@ from scipy import ndimage as nd
 
 LOOKS = ['senja', 'malam', 'kabut', 'tanah', 'lumut']
 raw = pathlib.Path(__file__).parent.parent / 'assets/raw'
-out = pathlib.Path(sys.argv[1]); out.mkdir(exist_ok=True)
-looks = sys.argv[2:] or LOOKS
 
 def cut(path, magenta, warm):
     a = np.asarray(Image.open(path).convert('RGB')).astype(np.float32)
@@ -43,9 +41,11 @@ def cut(path, magenta, warm):
         g = g + (np.minimum(g, r * lim) - g) * t
     return np.dstack([r, g, b, alpha * 255]).clip(0, 255).astype(np.uint8)
 
-for look in looks:
-    for k in (1, 2, 3):
-        im = cut(raw / f'{look} {k}.jpeg', look == 'lumut', {'senja': (.765, 1.4, 1.6), 'tanah': (.87, 1.28, 1.42)}.get(look))
-        Image.fromarray(im).save(out / f'{look}-{k}.png', compress_level=1)
-        ys, xs = np.where(im[..., 3] > 128)
-        print(look, k, 'y', ys.min(), ys.max(), 'x', xs.min(), xs.max(), flush=True)
+if __name__ == '__main__':
+    out = pathlib.Path(sys.argv[1]); out.mkdir(exist_ok=True)
+    for look in sys.argv[2:] or LOOKS:
+        for k in (1, 2, 3):
+            im = cut(raw / f'{look} {k}.jpeg', look == 'lumut', {'senja': (.765, 1.4, 1.6), 'tanah': (.87, 1.28, 1.42)}.get(look))
+            Image.fromarray(im).save(out / f'{look}-{k}.png', compress_level=1)
+            ys, xs = np.where(im[..., 3] > 128)
+            print(look, k, 'y', ys.min(), ys.max(), 'x', xs.min(), xs.max(), flush=True)

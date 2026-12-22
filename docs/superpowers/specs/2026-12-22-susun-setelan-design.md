@@ -17,8 +17,12 @@ Bagian baru **Susun Setelan** di halaman utama, di antara Lookbook dan Lapisan, 
 ```
 
 - Pilih model dulu (perempuan atau laki-laki); setelan yang dipilih tetap terbawa saat model diganti.
-- Atasan: 5 set atasan yang sudah ada (tiga lapis sekaligus), dengan warna kedua yang sudah ada.
-- Celana: 4 pilihan. Sepatu: 4 pilihan. Masing-masing 2 warna.
+- Gayanya streetwear dan sporty, bukan klasik (permintaan pemilik). Usulan daftar, masing-masing 2 warna, tanpa logo merek:
+  - Atasan baru: Boxy Tee, Oversized Hoodie, Track Jacket, Bomber Jacket, Varsity Jacket.
+  - Kemeja hanya badan sementara untuk memotong celana dan sepatu, tidak menjadi pilihan atasan. Sweater dan luaran lama juga tidak dimasukkan.
+  - Padanan harus nyambung (permintaan pemilik): setelan awal dan tombol "Pilihkan setelan" memakai paduan yang sudah dikurasi, misalnya track pants dengan kaos atau track jacket, bukan kemeja.
+  - Celana: Straight Jeans, Cargo Pants, Track Pants, Wide Sweatpants.
+  - Sepatu: White Low Sneakers, Chunky Runner, Retro Gum-Sole Sneakers, High-Top Basketball.
 - Di HP, gambar orang di atas dan pilihan di bawahnya.
 - Halaman Tas menampilkan satu setel sebagai satu baris berisi tiga barang beserta ukurannya.
 
@@ -28,15 +32,18 @@ Bagian baru **Susun Setelan** di halaman utama, di antara Lookbook dan Lapisan, 
 3. Sepatu untuk kedua model.
 4. Sambungkan ke Tas.
 
+## Hasil uji coba (22 Desember 2026)
+Lulus: jeans dan sneakers baru jatuh tepat di badan dasar (geser 0,2 piksel) dan bisa ditukar dengan celana dan sepatu lama. Tepi bawah jaket masih kasar bila warnanya mirip celana di fotonya, jadi foto atasan baru dibuat dengan celana berwarna kontras.
+
 ## Cara kerja
-- Orang ditampilkan sebagai tumpukan gambar datar: badan dasar, sepatu, celana, atasan. Tanpa 3D, tanpa animasi berat; pergantian cukup memudar singkat.
+- Orang ditampilkan sebagai tumpukan gambar datar: sepatu, celana, atasan. Atasan memuat kepala, lengan, dan tangan, karena lengan kemeja badan dasar akan kelihatan di belakang kaos. Tanpa 3D, tanpa animasi berat; pergantian cukup memudar singkat.
 - Kedua model berdiri tegak dengan pose dan bingkai foto yang sama (900x1600, kaki di garis yang sama).
-- Model dasar diambil dari foto yang ada: satu perempuan (Autumn) dan satu laki-laki (Harvest).
+- Model dasar: dua wajah baru khusus bagian ini (permintaan pemilik), satu perempuan dan satu laki-laki; bukan orang dari Lookbook.
 - Tiap potongan dipisahkan dari foto model tersebut yang sudah didandani, sehingga ukurannya pas di badannya. Alat pemotongnya di `tools/`.
 - Gambar hanya dimuat saat dipilih. Batas: tiap lapisan maksimal sekitar 150 KB.
 
-## Foto yang perlu dibuat (di Gemini, prompt disiapkan)
-Per model: 4 foto celana dan sepatu (dengan atasan polos yang dimasukkan ke celana, supaya pinggangnya kelihatan), dan 4 foto atasan yang belum pernah dipakai model itu. Total sekitar 16 foto untuk dua model. Warna kedua dibuat dengan alat, tanpa foto tambahan.
+## Foto yang perlu dibuat (di Gemini pemilik, dikerjakan Claude lewat browser bawaan)
+Selesai dibuat 22 Desember 2026. Badan dasarnya `wanita dasar` dan `pria dasar`. Per model: 4 foto yang masing-masing memuat satu celana dan satu sepatu baru (kemeja dimasukkan, supaya pinggangnya kelihatan), dan 5 foto atasan baru. Total sekitar 18 foto untuk dua model, termasuk foto uji coba. Warna kedua dibuat dengan alat, tanpa foto tambahan.
 
 ## Bukan bagian dari ini
 - Lookbook, Lapisan, dan Koleksi tidak diubah.
