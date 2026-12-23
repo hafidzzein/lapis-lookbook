@@ -1,10 +1,11 @@
 import { renderFigure } from './figure.js';
-import { loadImage } from './assets3d.js';
+import { isLite, loadImage, small } from './assets3d.js';
 import { dress } from './data.js';
 import { flyToBag } from './bag-ui.js';
+import { SIZES, canAdd, pickSize, sizeOptions } from './shop.js';
 
-const SIZES = ['XS', 'S', 'M', 'L', 'XL'];
 const SWIPE = 40;
+const poseOf = look => isLite() || devicePixelRatio < 1.6 ? small(look.pose) : look.pose;      // layar biasa tidak butuh foto besar
 
 export function initStage(root, { looks, store, bag }) {
   const track = root.querySelector('[data-track]');
@@ -14,20 +15,20 @@ export function initStage(root, { looks, store, bag }) {
   const $ = name => panel.querySelector(`[data-${name}]`);
   const half = Math.floor(looks.length / 2);
   const worn = i => dress(looks[i], store.tone(i));
-  let addedTimer, dragged = false, picked = 0;
+  let addedTimer, dragged = false, picked = 0, wanted = 'M';
+  const keyOf = i => store.tone(i) ? `${looks[i].id}~${store.tone(i)}` : looks[i].id;
 
   const models = looks.map((look, i) => {
     const b = document.createElement('button');
     b.type = 'button';
     b.className = 'model';
-    b.append(renderFigure(look, 3, { src: look.pose }));
+    b.append(renderFigure(look, 3, { src: poseOf(look) }));
     b.addEventListener('click', () => { if (!dragged) store.set(i); });
     track.append(b);
     return b;
   });
 
-  $('sizes').innerHTML = SIZES.map(s =>
-    `<label class="size"><input type="radio" name="size" value="${s}"${s === 'M' ? ' checked' : ''}><span>${s}</span></label>`).join('');
+  $('sizes').addEventListener('change', e => { wanted = $('size-name').textContent = e.target.value; resetAdd(); });
 
   // Panggung bundar: semua orang berdiri melingkar, dan lingkarannya berputar sampai yang dipilih ada di depan
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
@@ -93,6 +94,9 @@ export function initStage(root, { looks, store, bag }) {
     const look = worn(active);
     $('description').textContent = look.description;
     $('color-name').textContent = look.colors[store.tone(active)].name;
+    const size = pickSize(keyOf(active), SIZES, wanted);
+    $('sizes').innerHTML = sizeOptions('size', keyOf(active), SIZES, size);
+    $('size-name').textContent = size;
     $('items').innerHTML = look.items.map(i => `<li><strong>${i.name}</strong><span>${i.material}</span></li>`).join('');
     resetAdd();
   }
@@ -100,7 +104,7 @@ export function initStage(root, { looks, store, bag }) {
   // Fotonya ditunggu dulu, supaya orang, nama, dan bagian Lapisan berganti bersamaan
   async function pickColor() {
     const active = store.get(), mine = ++picked, radios = [...$('colors').querySelectorAll('input')];
-    const tone = radios.findIndex(r => r.checked), src = dress(looks[active], tone).pose;
+    const tone = radios.findIndex(r => r.checked), src = poseOf(dress(looks[active], tone));
     try {
       await loadImage(src);
       if (mine === picked) store.setTone(active, tone);
@@ -111,7 +115,7 @@ export function initStage(root, { looks, store, bag }) {
     }
   }
   store.onTone(i => {
-    models[i].querySelector('img')?.setAttribute('src', worn(i).pose);
+    models[i].querySelector('img')?.setAttribute('src', poseOf(worn(i)));
     if (i === store.get()) { hideLens(); describe(i); }
   });
 
@@ -125,7 +129,14 @@ export function initStage(root, { looks, store, bag }) {
   $('add').addEventListener('click', () => {
     const size = panel.querySelector('[name=size]:checked').value;
     const look = worn(store.get()), tone = store.tone(store.get());
-    bag.add(tone ? `${look.id}~${tone}` : look.id, size);
+    const key = keyOf(store.get());
+    if (!canAdd(bag, key, size)) {
+      $('add').textContent = $('status').textContent = `Semua stok ${size} sudah di tas`;
+      clearTimeout(addedTimer);
+      addedTimer = setTimeout(resetAdd, 2600);
+      return;
+    }
+    bag.add(key, size);
     flyToBag(look.pose, models[store.get()].getBoundingClientRect(), null, bag.count);
     $('add').textContent = 'Sudah masuk tas';
     $('status').textContent = `Look ${look.name} warna ${look.colors[tone].name} ukuran ${size} masuk ke tas.`;

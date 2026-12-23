@@ -4,7 +4,7 @@ import { createScene } from './scene3d.js';
 import { createPeople } from './people3d.js';
 import { createFlat } from './flat.js';
 import { makeFilm } from './film.js';
-import { isLite, onLite } from './assets3d.js';
+import { isLite, onLite, small } from './assets3d.js';
 
 const GSAP = 'https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist';
 const loadScript = src => new Promise((ok, no) => {
@@ -36,7 +36,7 @@ export function initLayers(root, { looks, store }) {
       figs[i].replaceChildren(renderFigure(look, i + 1, { lazy: true }));
       caps[i].innerHTML = `<p class="cap-label">${LABELS[i]}</p><h3>${item.name}</h3><p>${item.material}</p>`;
     });
-    const fig = renderFigure(look, 3, { lazy: true, src: look.pose });
+    const fig = renderFigure(look, 3, { lazy: true, src: isLite() ? small(look.pose) : look.pose });
     $('final').replaceChildren(fig, ...(people ? [people.canvas] : []));
     people?.show([slot(fig, look)]).catch(() => people?.destroy());
   }

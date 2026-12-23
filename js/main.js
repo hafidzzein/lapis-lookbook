@@ -5,6 +5,7 @@ import { initBuilder } from './builder.js';
 import { initLayers } from './layers.js';
 import { initJumps } from './jump.js';
 import { initCollection } from './collection.js';
+import { createLikes } from './shop.js';
 import { showBag } from './bag-ui.js';
 
 const safeStorage = () => { try { return window.localStorage; } catch { return null; } };
@@ -27,4 +28,4 @@ const tintHeader = () => {
 addEventListener('scroll', tintHeader, { passive: true });
 addEventListener('resize', tintHeader);
 tintHeader();
-initCollection(document.getElementById('koleksi'), { looks: LOOKS, store, bag, wear: builder.wear });
+initCollection(document.getElementById('koleksi'), { looks: LOOKS, store, bag, likes: createLikes(safeStorage()), wear: builder.wear });

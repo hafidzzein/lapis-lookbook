@@ -50,13 +50,13 @@
       <div class="panel" data-panel>
         <h2 data-name aria-live="polite"></h2>
         <p data-description></p>
-        <fieldset>
+        <fieldset class="pick">
           <legend>Warna: <span data-color-name></span></legend>
           <div class="row" data-colors></div>
         </fieldset>
-        <fieldset>
-          <legend>Ukuran</legend>
-          <div class="row" data-sizes></div>
+        <fieldset class="pick">
+          <legend>Ukuran: <span data-size-name></span></legend>
+          <div class="row sizes" data-sizes></div>
         </fieldset>
         <ul class="items" data-items></ul>
         <button type="button" class="cta" data-add>Masukkan look ke tas</button>
@@ -113,22 +113,42 @@
       <p class="rail-info" data-info aria-live="polite"><strong data-item-name></strong><span data-item-text></span></p>
       <ul class="shelf" data-shelf aria-label="Sepatu"></ul>
       <dialog class="piece" data-piece aria-labelledby="nama-baju">
-        <button type="button" class="piece-close" data-close>Tutup</button>
+        <button type="button" class="piece-close" data-close aria-label="Kembali ke koleksi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" width="22" height="22"><path d="m14.5 5-7 7 7 7"/></svg></button>
         <a class="bag piece-bag" href="tas.html" aria-label="Buka tas, isinya 0 barang">
-          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M5 8h14l1 12H4zM9 8V6a3 3 0 0 1 6 0v2"/></svg>
-          <span data-bag-count>0</span>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" width="22" height="22"><path d="M5 8h14l1 12H4zM9 8V6a3 3 0 0 1 6 0v2"/></svg>
+          <span data-bag-count="0">0</span>
         </a>
         <div class="piece-hang" data-hang></div>
         <div class="piece-text">
-          <h3 id="nama-baju" data-piece-name></h3>
-          <p data-piece-material></p>
-          <fieldset data-piece-colors hidden><legend>Warna: <span data-piece-color></span></legend><div class="row" data-piece-tones></div></fieldset>
-          <fieldset><legend>Ukuran</legend><div class="row" data-piece-sizes></div></fieldset>
-          <button type="button" class="cta" data-piece-add>Masukkan ke tas</button>
           <p class="turn-hint" data-turn-hint-piece>Geser bajunya untuk melihat sampai belakang.</p>
-          <button type="button" class="piece-look" data-piece-look></button>
+          <div class="piece-title">
+            <h3 id="nama-baju" data-piece-name></h3>
+            <p class="piece-price" data-piece-price></p>
+            <p class="piece-material" data-piece-material></p>
+          </div>
+          <fieldset class="pick" data-piece-colors hidden><legend>Warna: <span data-piece-color></span></legend><div class="row" data-piece-tones></div></fieldset>
+          <fieldset class="pick">
+            <legend>Ukuran: <span data-piece-size></span></legend>
+            <button type="button" class="guide-open" data-guide-open><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" width="20" height="20"><path d="M3 16.5 16.5 3 21 7.5 7.5 21zM6.5 13l2 2M9.5 10l2.5 2.5M12.5 7l2 2"/></svg><span>Panduan ukuran</span></button>
+            <div class="row sizes" data-piece-sizes></div>
+          </fieldset>
+          <button type="button" class="piece-look" data-piece-look>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" width="24" height="24"><path d="M12 9V7.5c0-1 2-1.4 2-3a2 2 0 0 0-4 0M12 9l8.5 6.2c1 .8.6 2.3-.7 2.3H4.2c-1.3 0-1.7-1.5-.7-2.3z"/></svg>
+            <span><strong data-piece-look-title></strong><small data-piece-look-text></small></span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" width="20" height="20"><path d="m9 5 7 7-7 7"/></svg>
+          </button>
+          <div class="piece-bar">
+            <button type="button" class="piece-like" data-piece-like aria-pressed="false" aria-label="Simpan ke favorit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" width="24" height="24"><path d="M12 20S3.5 15 3.5 9.2A4.6 4.6 0 0 1 12 6.7a4.6 4.6 0 0 1 8.5 2.5C20.5 15 12 20 12 20z"/></svg></button>
+            <button type="button" class="cta" data-piece-add>Masukkan ke tas</button>
+          </div>
           <p class="sr" role="status" data-piece-status></p>
         </div>
+      </dialog>
+      <dialog class="guide" data-guide aria-labelledby="judul-panduan">
+        <h3 id="judul-panduan">Panduan ukuran</h3>
+        <p data-guide-note></p>
+        <table data-guide-table></table>
+        <button type="button" class="cta" data-guide-close>Tutup</button>
       </dialog>
     </section>
 

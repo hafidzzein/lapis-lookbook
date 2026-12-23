@@ -3,7 +3,7 @@ const still = matchMedia('(prefers-reduced-motion: reduce)');
 
 export function showBag(n) {
   document.querySelectorAll('[data-bag-count]').forEach(el => {
-    el.textContent = n;
+    el.textContent = el.dataset.bagCount = n;
     el.parentElement.setAttribute('aria-label', `Buka tas, isinya ${n} barang`);
   });
 }

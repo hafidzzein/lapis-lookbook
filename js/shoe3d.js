@@ -1,9 +1,9 @@
 // Sepatu 3D: foto sepasang sepatu dipisah jadi dua lapis yang masing-masing punya kedalaman (tools/shoe_depth.py).
-// Yang terlihat hanya sisi yang difoto, jadi putarannya dibatasi.
+// Yang terlihat hanya sisi yang difoto, jadi putarannya dibatasi sampai sebelum bentuknya tertarik.
 import { keepSmooth, loadImage, loadThree } from './assets3d.js';
 
 const W = 900, H = 620, NEAR = 60, FAR = -760, MID = -210;      // NEAR dan FAR sama dengan di shoe_depth.py
-const NX = 150, NY = 104, PITCH = 25 * Math.PI / 180, LEFT = -0.44, RIGHT = 0.3, STEP = 1 / 120, FOV = 18;
+const NX = 150, NY = 104, PITCH = 25 * Math.PI / 180, LEFT = -0.2, RIGHT = 0.14, STEP = 1 / 120, FOV = 18;
 
 const limit = v => Math.max(LEFT, Math.min(RIGHT, v));
 
@@ -43,7 +43,7 @@ export async function createShoe(host, { photo, depth }) {
     return geo;
   });
   const axis = new T.Vector3(0, Math.cos(PITCH), Math.sin(PITCH)), side = new T.Vector3(1, 0, 0), tip = new T.Quaternion();
-  let yaw = -0.42, vyaw = 0, tilt = 0, goal = 0, up = 0, held = 0, raf = 0, last = 0, dead = false;
+  let yaw = LEFT, vyaw = 0, tilt = 0, goal = 0, up = 0, held = 0, raf = 0, last = 0, dead = false;
 
   function resize() {
     const w = canvas.clientWidth, h = canvas.clientHeight;

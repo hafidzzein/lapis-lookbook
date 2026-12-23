@@ -1,5 +1,6 @@
 import { LOOKS, dress } from './data.js';
 import { createBag } from './state.js';
+import { stockOf } from './shop.js';
 import { describeOutfit, describePart } from './outfit.js';
 
 const LAYER = ['kemeja', 'tengah', 'luar'];
@@ -53,7 +54,7 @@ function render() {
     const what = `${info.name} ukuran ${size.split('/').join(', ')}`;
     const less = button(`Kurangi ${what}`, '\u2212', 'less'), more = button(`Tambah ${what}`, '+', 'more');
     less.disabled = qty <= 1;
-    more.disabled = qty >= 99;
+    more.disabled = qty >= Math.min(99, stockOf(lookId, size));
     count.append(less, el('output', '', qty), more);
     side.append(count, button(`Hapus ${what}`, 'Hapus', 'remove', 'bag-remove'));
     li.append(img, body, side);

@@ -2,14 +2,14 @@ import { filterItems } from './state.js';
 import { jumpTo } from './jump.js';
 import { renderFigure } from './figure.js';
 import { createRail } from './rail3d.js';
-import { isLite, loadImage, onLite } from './assets3d.js';
+import { isLite, loadImage, onLite, small } from './assets3d.js';
 import { flyToBag } from './bag-ui.js';
 import { createShoe } from './shoe3d.js';
+import { GUIDES, SIZES, canAdd, pickSize, priceOf, rupiah, sizeOptions } from './shop.js';
 import { PARTS, SIZES as PART_SIZES, clothSrc, productSrc, shoe3dSrc } from './outfit.js';
 
 const FILTERS = [['semua', 'Semua'], ['kemeja', 'Shirts'], ['sweater', 'Knitwear'], ['jaket', 'Outerwear'], ['celana', 'Pants'], ['sepatu', 'Shoes']];
 const LAYER = { kemeja: 1, tengah: 2, luar: 3 };
-const SIZES = ['XS', 'S', 'M', 'L', 'XL'];
 const HANGER = `<svg class="hook" viewBox="0 0 200 74" aria-hidden="true"><path d="M100 46V30q0-5 5-8 8-5 6-12-3-8-11-8-9 0-11 9" fill="none" stroke="#6f6c69" stroke-width="3" stroke-linecap="round"/><path d="M100 42q9 0 20 6l66 19q5 4-1 6-46-12-85-12t-85 12q-6-2-1-6l66-19q11-6 20-6z" fill="#B98A57"/><path d="M34 65q34-9 66-9t66 9" fill="none" stroke="#8d6238" stroke-width="2"/></svg>`;
 const CLIPS = `<svg class="hook" viewBox="0 0 200 74" aria-hidden="true"><path d="M100 50V30q0-5 5-8 8-5 6-12-3-8-11-8-9 0-11 9" fill="none" stroke="#6f6c69" stroke-width="3" stroke-linecap="round"/><path d="M8 51h184" stroke="#8a8783" stroke-width="5" stroke-linecap="round"/><rect x="36" y="46" width="13" height="27" rx="2" fill="#B98A57"/><rect x="151" y="46" width="13" height="27" rx="2" fill="#B98A57"/></svg>`;
 // Celana dan sepatu berasal dari daftar Susun Setelan
@@ -17,7 +17,7 @@ const singles = part => PARTS[part].map(p => ({ ...p, part, category: part, key:
 const PANTS = singles('celana'), SHOES = singles('sepatu');
 const still = matchMedia('(prefers-reduced-motion: reduce)');
 
-export function initCollection(root, { looks, store, bag, wear }) {
+export function initCollection(root, { looks, store, bag, likes, wear }) {
   const $ = n => root.querySelector(`[data-${n}]`);
   const bar = $('filters'), scroller = $('rail'), track = $('track'), piece = $('piece'), shelf = $('shelf'), shell = scroller.parentElement;
   const byId = new Map(looks.map((l, i) => [l.id, i]));
@@ -26,7 +26,8 @@ export function initCollection(root, { looks, store, bag, wear }) {
 
   bar.innerHTML = FILTERS.map(([v, t]) => `<button type="button" data-filter="${v}">${t}</button>`).join('');
 
-  const hang = item => {
+  // tiny = di rak: foto kecil yang baru dimuat saat hampir terlihat
+  const hang = (item, tiny) => {
     const swing = document.createElement('span'), turn = document.createElement('span');
     swing.className = 'swing';
     turn.className = 'turn';
@@ -37,6 +38,8 @@ export function initCollection(root, { looks, store, bag, wear }) {
       figure.append(Object.assign(new Image(), { src: item.image, alt: '', draggable: false }));
       turn.append(figure);
     } else turn.append(renderFigure(looks[byId.get(item.lookId)], LAYER[item.layer], { garment: true }));
+    const img = tiny && turn.querySelector('.figure img');
+    if (img) { img.loading = 'lazy'; img.src = small(item.image); }
     swing.append(turn);
     return swing;
   };
@@ -101,7 +104,7 @@ export function initCollection(root, { looks, store, bag, wear }) {
       li.setAttribute('role', 'none');
       b.type = 'button';
       b.setAttribute('aria-label', `${item.name}, lihat detail`);
-      const s = hang(item);
+      const s = hang(item, true);
       s.insertAdjacentHTML('beforeend', `<span class="tag">${item.tag ?? looks[byId.get(item.lookId)].name}</span>`);
       b.append(s);
       li.append(b);
@@ -154,13 +157,44 @@ export function initCollection(root, { looks, store, bag, wear }) {
   });
 
   // Detail
-  let current, timer, opener, tone = 0, shoe = null, visit = 0;
+  let current, timer, opener, tone = 0, shoe = null, visit = 0, wanted = 'M';
+  const guide = $('guide');
+  const bagKey = () => keyOf(current) + (tone ? '~1' : '');
+  const sizesOf = item => item.part ? PART_SIZES[item.part] : SIZES;
   const in3d = () => rail && current?.part !== 'sepatu';
   const imageOf = item => item.part ? productSrc(item.part, item.id, tone) : item.image;
   const resetAdd = () => { clearTimeout(timer); $('piece-add').textContent = 'Masukkan ke tas'; $('piece-status').textContent = ''; };
+  // Stok tiap warna berbeda, jadi pilihan ukurannya digambar ulang saat warna diganti
+  function describeSizes() {
+    const size = pickSize(bagKey(), sizesOf(current), wanted);
+    $('piece-sizes').innerHTML = sizeOptions('piece-size', bagKey(), sizesOf(current), size);
+    $('piece-size').textContent = size;
+  }
+  $('piece-sizes').addEventListener('change', e => { wanted = $('piece-size').textContent = e.target.value; resetAdd(); });
+  $('piece-like').addEventListener('click', () => {
+    const on = likes.toggle(keyOf(current));
+    $('piece-like').setAttribute('aria-pressed', String(on));
+    if (on && !still.matches) $('piece-like').firstElementChild.animate([{ scale: 1 }, { scale: 1.3 }, { scale: 1 }], { duration: 300, easing: 'ease-out' });
+  });
+  $('guide-open').addEventListener('click', () => {
+    const { note, head, rows } = GUIDES[current.part] ?? GUIDES.baju, size = $('piece-size').textContent;
+    $('guide-note').textContent = note;
+    $('guide-table').innerHTML = `<thead><tr>${head.map(h => `<th scope="col">${h}</th>`).join('')}</tr></thead><tbody>${rows.map(([s, ...cells]) =>
+      `<tr${s === size ? ' class="is-picked"' : ''}><th scope="row">${s}</th>${cells.map(c => `<td>${c}</td>`).join('')}</tr>`).join('')}</tbody>`;
+    guide.showModal();
+  });
+  $('guide-close').addEventListener('click', () => guide.close());
+  guide.addEventListener('click', e => { if (e.target === guide) guide.close(); });      // klik di luar kotaknya
   function describePiece() {
-    const sizes = current.part ? PART_SIZES[current.part] : SIZES, first = { celana: '30', sepatu: '40' }[current.part] ?? 'M';
-    $('piece-sizes').innerHTML = sizes.map(s => `<label class="size"><input type="radio" name="piece-size" value="${s}"${s === first ? ' checked' : ''}><span>${s}</span></label>`).join('');
+    wanted = { celana: '30', sepatu: '40' }[current.part] ?? 'M';
+    $('piece-name').textContent = current.name;
+    $('piece-price').textContent = rupiah(priceOf(keyOf(current)));
+    $('piece-material').textContent = current.material;
+    $('piece-look-title').textContent = current.part ? 'Coba di Susun Setelan' : `Lihat look ${looks[byId.get(current.lookId)].name} lengkap`;
+    $('piece-look-text').textContent = current.part ? 'Padukan dengan atasan dan barang lain' : 'Tiga lapisan yang dipakai bersama';
+    $('piece-like').setAttribute('aria-pressed', String(likes.has(keyOf(current))));
+    $('piece-sizes').classList.toggle('is-four', Boolean(current.part));
+    describeSizes();
     $('piece-colors').hidden = !current.part;
     if (!current.part) return;
     $('piece-tones').innerHTML = current.colors.map((c, i) => `<label class="swatch"><input type="radio" name="piece-tone" value="${i}"${i === tone ? ' checked' : ''}><span style="--dot:${c.hex}"></span><b class="sr">${c.name}</b></label>`).join('');
@@ -177,6 +211,7 @@ export function initCollection(root, { looks, store, bag, wear }) {
     tone = next;
     resetAdd();
     $('piece-color').textContent = item.colors[tone].name;
+    describeSizes();
     $('hang').querySelector('.figure img').src = src;
     if (in3d()) rail.dress(item.key, clothSrc(item.id, tone));
     shoe?.dress(shoe3dSrc(item.id, tone).photo).catch(() => dropShoe());
@@ -208,9 +243,6 @@ export function initCollection(root, { looks, store, bag, wear }) {
     figure.append(img);
     resetAdd();
     describePiece();
-    $('piece-name').textContent = item.name;
-    $('piece-material').textContent = item.material;
-    $('piece-look').textContent = 'Coba di Susun Setelan';
     piece.classList.add('is-shoe');
     box.classList.remove('is-tall');
     box.replaceChildren(figure);
@@ -231,9 +263,6 @@ export function initCollection(root, { looks, store, bag, wear }) {
     piece.classList.remove('is-shoe');
     $('turn-hint-piece').textContent = 'Geser bajunya untuk melihat sampai belakang.';
     if (rail && current.part) rail.dress(current.key, clothSrc(current.id, 0));
-    $('piece-name').textContent = current.name;
-    $('piece-material').textContent = current.material;
-    $('piece-look').textContent = current.part ? 'Coba di Susun Setelan' : `Lihat look ${look.name} lengkap`;
     box.classList.toggle('is-tall', current.part === 'celana' || (current.layer === 'luar' && look.figure.outer === 'coat'));
     box.replaceChildren(hang(current));
     piece.showModal();
@@ -267,7 +296,13 @@ export function initCollection(root, { looks, store, bag, wear }) {
   });
   $('piece-add').addEventListener('click', () => {
     const size = piece.querySelector('[name=piece-size]:checked').value;
-    bag.add(keyOf(current) + (tone ? '~1' : ''), size);
+    if (!canAdd(bag, bagKey(), size)) {
+      $('piece-add').textContent = $('piece-status').textContent = `Semua stok ${size} sudah di tas`;
+      clearTimeout(timer);
+      timer = setTimeout(resetAdd, 2600);
+      return;
+    }
+    bag.add(bagKey(), size);
     flyToBag(imageOf(current), $('hang').getBoundingClientRect(), piece, bag.count);
     $('piece-add').textContent = 'Sudah masuk tas';
     $('piece-status').textContent = `${current.name} ukuran ${size} masuk ke tas.`;
@@ -285,7 +320,7 @@ export function initCollection(root, { looks, store, bag, wear }) {
   shelf.append(...SHOES.map(item => {
     const li = document.createElement('li'), b = document.createElement('button');
     b.type = 'button';
-    b.innerHTML = `<img src="${item.image}" alt="" loading="lazy" width="900" height="620"><span class="board" aria-hidden="true"></span><strong>${item.name}</strong><span>${item.material}</span>`;
+    b.innerHTML = `<img src="${small(item.image)}" alt="" loading="lazy" width="900" height="620"><span class="board" aria-hidden="true"></span><strong>${item.name}</strong><span>${item.material}</span>`;
     b.addEventListener('click', () => openShoe(item, b));
     li.append(b);
     return li;

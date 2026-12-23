@@ -1,5 +1,5 @@
 // Film Lapisan: foto baju digeser dan diperbesar. Menggambar hanya saat scroll bergerak, jadi ringan di semua perangkat.
-import { BOX, isLight } from './assets3d.js';
+import { BOX, isLight, isLite, small } from './assets3d.js';
 import { covered, frame, UNIT, VIEW } from './film.js';
 
 
@@ -37,7 +37,7 @@ export function createFlat(host, { state, view }) {
     refresh, box,
     async setLook(next) {
       look = next;
-      imgs.forEach((img, i) => { img.src = next.opens[i]; });
+      imgs.forEach((img, i) => { img.src = isLite() ? small(next.opens[i]) : next.opens[i]; });
       await Promise.all(imgs.map(i => i.decode().catch(() => {})));
       resize();
     },

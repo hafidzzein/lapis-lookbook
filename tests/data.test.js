@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import { LOOKS, dress } from '../js/data.js';
+import { PARTS, clothSrc, productSrc } from '../js/outfit.js';
 
 const lum = h => {
   const [r, g, b] = [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255)
@@ -37,4 +38,11 @@ test('warna kedua hanya mengganti baju luar', () => {
     assert.equal(d.images[2], `assets/img/warna/${l.id}-3.webp`);
     assert.equal(d.items[2].hex, l.colors[1].hex);
   }
+});
+test('foto versi kecil ada', () => {
+  const small = f => f.replace('assets/img/', 'assets/img/kecil/');
+  const looks = LOOKS.flatMap(l => l.colors.map((_, i) => dress(l, i)));
+  const files = [...looks.flatMap(l => [l.pose, ...l.fronts, ...l.backs, ...l.hangs, ...l.opens]),
+    ...[0, 1].flatMap(t => [...PARTS.celana.flatMap(p => [productSrc('celana', p.id, t), clothSrc(p.id, t).photo, clothSrc(p.id, t).back]), ...PARTS.sepatu.map(p => productSrc('sepatu', p.id, t))])];
+  for (const f of files) assert.ok(existsSync(new URL(`../${small(f)}`, import.meta.url)), small(f));
 });

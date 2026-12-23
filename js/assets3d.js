@@ -7,7 +7,9 @@ export const clamp = (v, m) => Math.max(-m, Math.min(m, v));
 // Versi ringan: tanpa 3D, hanya foto yang digeser. Dipakai di perangkat lemah atau mode hemat data,
 // dan otomatis kalau 3D terbukti berat. Bisa dipaksa lewat alamat: ?versi=ringan atau ?versi=penuh
 const asked = new URLSearchParams(location.search).get('versi');
-let lite = asked === 'ringan' || (asked !== 'penuh' && (remembered() || navigator.deviceMemory <= 4 || navigator.hardwareConcurrency <= 2 || !!navigator.connection?.saveData));
+let lite = asked === 'ringan' || (asked !== 'penuh' && (remembered() || navigator.deviceMemory <= 4 || navigator.hardwareConcurrency <= 2 || !!navigator.connection?.saveData || /2g|3g/.test(navigator.connection?.effectiveType)));
+const mark = () => document.documentElement.classList.toggle('is-lite', lite);
+mark();
 const waiting = new Set();
 function remembered() { try { return sessionStorage.getItem('ringan') === '1'; } catch { return false; } }
 export const isLite = () => lite;
@@ -15,6 +17,7 @@ export const onLite = fn => waiting.add(fn);
 function goLite() {
   if (lite || asked === 'penuh') return;
   lite = true;
+  mark();
   try { sessionStorage.setItem('ringan', '1'); } catch { /* tidak apa-apa, diukur lagi nanti */ }
   waiting.forEach(fn => fn());
 }
@@ -41,6 +44,9 @@ export function keepSmooth(renderer) {
 }
 export const pause = () => new Promise(r => setTimeout(r, 24));     // beri napas supaya halaman tidak tersendat
 
+// Foto versi kecil (tools/small_photos.py), untuk yang memang tampil kecil atau perangkat ringan
+export const small = src => src.replace('assets/img/', 'assets/img/kecil/');
+
 export const loadImage = src => new Promise((ok, no) => {
   const i = new Image();
   i.onload = () => ok(i);
@@ -49,12 +55,12 @@ export const loadImage = src => new Promise((ok, no) => {
 });
 
 // Kain untuk baju 3D, dibuka di latar belakang supaya animasi lain tidak tersendat
-export async function loadCloth(src, small = false) {
-  const r = await fetch(src);
+export async function loadCloth(src, tiny = false) {
+  const r = await fetch(tiny ? small(src) : src);
   if (!r.ok) throw new Error(`Gagal memuat ${src}`);
   return createImageBitmap(await r.blob(), {
     imageOrientation: 'flipY', premultiplyAlpha: 'none', colorSpaceConversion: 'none',
-    ...(small && { resizeWidth: 420, resizeHeight: 775, resizeQuality: 'high' }),
+    ...(tiny && { resizeWidth: 420, resizeHeight: 775, resizeQuality: 'high' }),
   });
 }
 
